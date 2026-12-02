@@ -31,6 +31,7 @@ ASSET_DEFAULTS = {
     "plan_set_amount": None,    # what is currently set in the broker's savings plan
     "benchmark": None,          # None -> DEFAULT_BENCHMARK[type]
     "pe_high": None,
+    "trim": True,               # False = never trim this asset (e.g. intentional overweight)
     "alerts": {"above": None, "below": None},
 }
 

@@ -1,0 +1,24 @@
+name: DCA backtest
+description: Replays the DCA signals over past years and commits data/backtest.json.
+inputs:
+  years: {default: "10"}
+  data-dir: {default: data}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with: {python-version: "3.12"}
+    - shell: bash
+      run: pip install -q -r "${{ github.action_path }}/../engine/requirements.txt"
+    - shell: bash
+      env:
+        YEARS: ${{ inputs.years }}
+        DATA: ${{ inputs.data-dir }}
+      run: python "${{ github.action_path }}/../engine/backtest.py" --data-dir "$DATA" --years "$YEARS"
+    - shell: bash
+      env:
+        DATA: ${{ inputs.data-dir }}
+      run: |
+        git config user.name "dca-signal-bot"; git config user.email "dca-signal-bot@users.noreply.github.com"
+        git add "$DATA/backtest.json"; git commit -q -m "backtest" || exit 0
+        for i in 1 2 3 4; do git pull -q --rebase -X theirs origin HEAD && git push -q origin HEAD && exit 0; sleep $((i*3)); done; exit 1

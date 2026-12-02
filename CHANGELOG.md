@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0 – 2026-12-03
+- Backtest (Portfolio tab): replays the market regime, price-based asset scores, hysteresis and trims over 5 or 10 years and compares plain DCA, signal DCA with and without trims, and the Nasdaq-100. Runs monthly and on demand.
+- Per-asset "never trim" switch for intentional overweights.
+
 ## 2.2.0 – 2026-12-02
 - Shareable: anyone can set up their own copy with a private data repo; the app and engine are served from cmark23/dca-signals-app (always latest). See SETUP.md or AGENT_SETUP.md.
 - Starter package (two workflow files); the engine creates default settings on the first run.

@@ -267,9 +267,9 @@ class DemoData:
         "BTC-USD": (0.5, 0.6, 40000), "URTH": (0.1, 0.15, 120), "EUNL.DE": (0.1, 0.14, 80),
     }
 
-    def __init__(self, seed=11):
+    def __init__(self, seed=11, periods=505):
         self.rng = np.random.default_rng(seed)
-        self.idx = pd.bdate_range(end=pd.Timestamp.today().normalize() - pd.Timedelta(days=1), periods=505)
+        self.idx = pd.bdate_range(end=pd.Timestamp.today().normalize() - pd.Timedelta(days=1), periods=periods)
 
     def currency(self, sym):
         return "EUR" if sym.endswith(".DE") else "USD"
@@ -302,6 +302,8 @@ class DemoData:
                 path = p0 * np.exp(np.cumsum(r))
                 if s == "SPCX":           # recently listed: short history
                     path[:-40] = np.nan
+                if s in SECTOR_ETFS:
+                    path = path * (1 + 0.15 * np.sin(t / 90 + len(s)))
                 out[s] = path
         df = pd.DataFrame(out, index=self.idx)
         return df[df.index >= pd.Timestamp(start)] if start else df
@@ -1098,7 +1100,7 @@ def main():
         if coverage < s["min_coverage"]:
             score = None
         holds = held.get(sym, 0) > 0 or (not txs_valid and a["mode"] == "buy")
-        trim = trim_level(metrics, f, a, cfg) if holds else None
+        trim = trim_level(metrics, f, a, cfg) if holds and a.get("trim", True) is not False else None
         proposed, reasons = decide(market, score, coverage, neg_recent, trim, s)
         if not has_data:
             reasons = ["No price data – check the symbol"]

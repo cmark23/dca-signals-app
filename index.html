@@ -146,7 +146,7 @@ details summary{cursor:pointer}
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.2.0";
+const DASH_VERSION = "2.3.0";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -506,8 +506,8 @@ function renderPortfolio() {
   const el = $("#v-portfolio"), p = D.portfolio;
   if (!p?.has_data) {
     el.innerHTML = `<div class="card"><h2>No transactions yet</h2><div class="small muted">Import your history (CSV from rentablo or a broker) or add a transaction. From the first tracked savings run on, buys are added via the To do tab.</div>
-      <div class="btns"><button class="btn" id="imp">Import CSV</button><button class="btn sec" id="addtx">Add transaction</button></div></div><div id="txform"></div>`;
-    $("#imp").onclick = importFlow; $("#addtx").onclick = () => txForm(); return;
+      <div class="btns"><button class="btn" id="imp">Import CSV</button><button class="btn sec" id="addtx">Add transaction</button></div></div><div id="txform"></div><div id="bt-card"></div>`;
+    $("#imp").onclick = importFlow; $("#addtx").onclick = () => txForm(); renderBacktest(); return;
   }
   const t = p.totals, sh = p.shadows || {};
   const pl = sh.plain_dca, bm = sh.benchmark;
@@ -545,7 +545,9 @@ function renderPortfolio() {
     ${[...(D.tx || [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, txShow).map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.symbol || x.isin || "?")}<div class="small muted">${esc(brokerName(x.broker))}</div></td>
       <td>${esc(x.kind)}</td><td>${fmt(x.amount)}</td><td>${fmt(x.shares, 4)}</td><td><button class="btn sec small" data-deltx="${esc(x.id || "")}">✕</button></td></tr>`).join("")}</table></div>
     ${(D.tx || []).length > txShow ? `<button class="btn sec small" id="more">Show more</button>` : ""}
-  </div>`;
+  </div>
+  <div id="bt-card"></div>`;
+  renderBacktest();
   const h = p.history;
   chart($("#c-pf"), { dates: h.dates, series: [{ values: h.invested, color: "var(--pause)", label: "invested", dash: "4 3" },
     ...(h.benchmark ? [{ values: h.benchmark, color: "var(--c-50)", label: bm?.name || "benchmark" }] : []),
@@ -645,6 +647,60 @@ function importFlow() {
   };
 }
 
+
+/* ================================================================== backtest */
+let BT;
+async function renderBacktest(force) {
+  const el = $("#bt-card"); if (!el) return;
+  if (BT === undefined || force) { try { BT = await readJSON("data/backtest.json", null); } catch (e) { BT = null; } }
+  const head = `<div class="row"><h2 class="grow">Backtest: signals vs plain DCA</h2>
+    <select id="bt-years" style="width:auto"><option value="5">5 y</option><option value="10" selected>10 y</option></select>
+    <button class="btn sec small" id="bt-run" ${connected() ? "" : "disabled"}>Run</button></div>`;
+  if (!BT) { el.innerHTML = `<div class="card">${head}<div class="small muted">Replays your buy-mode assets with the current trigger settings over past years and compares plain DCA, signal-adjusted DCA (with and without trims) and the Nasdaq-100. Takes ~3 minutes.</div><div class="small" id="bt-status"></div></div>`; bindBt(); return; }
+  const S = BT.summary || {}, B = BT.benchmark, rows = [["Plain DCA", S.plain], ["Signals", S.signals], ["Signals, no trims", S.no_trims], [B ? `${B.name} (plain cash flows)` : null, B]].filter(x => x[0] && x[1]);
+  const best = Math.max(...rows.map(r => r[1].xirr ?? -9));
+  el.innerHTML = `<div class="card">${head}
+    <div class="small muted">${esc(BT.years)} years · run ${new Date(BT.generated_at).toLocaleDateString()} · engine ${esc(BT.engine_version)}${BT.demo ? " · DEMO DATA" : ""}</div>
+    <div class="scroll"><table class="data" style="margin-top:8px"><tr><th>Strategy</th><th>p.a.</th><th>Multiple</th><th>Max DD</th><th>Invested</th><th>Value</th></tr>
+    ${rows.map(([n, v]) => `<tr><td style="white-space:normal">${esc(n)}</td><td class="${v.xirr === best ? "up" : ""}"><b>${pct(v.xirr)}</b></td><td>${v.multiple != null ? fmt(v.multiple, 2) + "×" : "–"}</td><td class="down">${pct(v.max_drawdown, 0)}</td><td>${eur(v.invested)}</td><td>${eur(v.final_value)}</td></tr>`).join("")}</table></div>
+    <div id="bt-chart" class="chart" style="margin-top:10px"></div>
+    <div class="legend"><span><i style="background:var(--c-close)"></i>Signals</span><span><i style="background:var(--trim)"></i>No trims</span><span><i style="background:var(--pause)"></i>Plain DCA</span>${B ? `<span><i style="background:var(--c-50)"></i>${esc(B.name)}</span>` : ""}</div>
+    <h3>Per asset (p.a.)</h3>
+    <div class="scroll"><table class="data"><tr><th>Asset</th><th>Plain</th><th>Signals</th><th>No trims</th><th>Trims</th><th>From</th></tr>
+    ${(BT.assets || []).map(a => a.skipped ? `<tr><td>${esc(a.symbol)}</td><td colspan="5" class="muted" style="text-align:left">${esc(a.skipped)}</td></tr>` :
+      `<tr><td><b>${esc(a.symbol)}</b>${a.trim_enabled ? "" : `<div class="small muted">never trim</div>`}</td><td>${pct(a.plain.xirr)}</td><td class="${cls((a.signals.xirr ?? 0) - (a.plain.xirr ?? 0))}">${pct(a.signals.xirr)}</td><td class="${cls((a.no_trims.xirr ?? 0) - (a.plain.xirr ?? 0))}">${pct(a.no_trims.xirr)}</td><td>${a.signals.trims}</td><td>${esc(a.start.slice(0, 7))}</td></tr>`).join("")}</table></div>
+    <details class="small muted" style="margin-top:8px"><summary>How to read this & limitations</summary><ul class="reasons">
+      <li><b>Multiple</b> = final value ÷ money invested; <b>p.a.</b> = money-weighted annual return (XIRR). Strategies invest different amounts, so compare these, not the € values.</li>
+      ${(BT.notes || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul></details>
+    <div class="small" id="bt-status"></div></div>`;
+  const c = BT.chart || {};
+  if (c.dates?.length > 1) chart($("#bt-chart"), { dates: c.dates, height: 220, fmtY: v => fmt(v, 0), series: [
+    ...(c.plain ? [{ values: c.plain, color: "var(--pause)", label: "plain" }] : []),
+    ...(c.benchmark ? [{ values: c.benchmark, color: "var(--c-50)", label: B?.name || "benchmark" }] : []),
+    ...(c.no_trims ? [{ values: c.no_trims, color: "var(--trim)", label: "no trims" }] : []),
+    ...(c.signals ? [{ values: c.signals, color: "var(--c-close)", label: "signals", width: 2 }] : [])] });
+  bindBt();
+}
+function bindBt() {
+  const b = $("#bt-run"); if (!b) return;
+  if (BT?.years) { const sel = $("#bt-years"); if (sel) sel.value = String(BT.years >= 7.5 ? 10 : 5); }
+  b.onclick = async () => {
+    const years = $("#bt-years").value, st = $("#bt-status"), before = BT?.generated_at;
+    try {
+      b.disabled = true;
+      await gh(`/actions/workflows/backtest.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: conn.branch, inputs: { years } }) });
+      const t0 = Date.now();
+      while (Date.now() - t0 < 600000) {
+        st.textContent = `Backtest running … ${Math.round((Date.now() - t0) / 1000)} s (usually 2–4 min; you can leave this page)`;
+        await new Promise(r => setTimeout(r, 10000));
+        const res = await readJSON("data/backtest.json", null).catch(() => null);
+        if (res && res.generated_at !== before) { BT = res; renderBacktest(); toast("Backtest updated"); return; }
+      }
+      st.textContent = "Still running – check back later.";
+    } catch (e) { st.textContent = e.status === 404 ? "Backtest workflow missing in your repo – add .github/workflows/backtest.yml from the starter files." : "Failed: " + e.message; b.disabled = false; }
+  };
+}
+
 /* ================================================================== settings */
 const TYPES = ["stock", "etf", "index", "crypto", "commodity", "fx"];
 const SCHEMA = [
@@ -736,13 +792,14 @@ function pickAsset(r) {
       <label class="small">Mode<select id="af-mode"><option value="buy" ${watchDefault ? "" : "selected"}>buy (savings plan)</option><option value="watch" ${watchDefault ? "selected" : ""}>watch only</option></select></label>
       <label class="small">Amount € / month<input type="number" id="af-amt" value="${cfg.base_amount || 50}"></label>
       <label class="small">Plan currently set €<input type="number" id="af-plan" value="0"></label>
+      <label class="small">Trims<select id="af-trim"><option value="true">on</option><option value="false">never trim</option></select></label>
     </div>
     <div class="small muted" style="margin-top:6px">${r.held_shares ? `You hold ${fmt(r.held_shares, 4)} shares${r.brokers?.length ? " at " + r.brokers.map(brokerName).map(esc).join(", ") : ""}. ` : ""}“Plan currently set” = what your broker's savings plan executes today (0 = none yet; you'll get a To do to start it).</div>
     <div class="btns"><button class="btn" id="af-add">${connected() ? "Add & run now" : "Add"}</button><button class="btn sec" id="af-back">Back</button></div></div>`;
   $("#af-back").onclick = () => { $("#as-form").innerHTML = ""; $("#as-live").parentElement.style.display = ""; localSearch($("#as-q").value); };
   $("#af-add").onclick = async () => {
     const a = { symbol: r.symbol, name: $("#af-name").value.trim() || r.symbol, type: $("#af-type").value, broker: $("#af-broker").value, mode: $("#af-mode").value,
-      amount: +$("#af-amt").value || 0, plan_set_amount: +$("#af-plan").value || 0, benchmark: null, pe_high: null, alerts: { above: null, below: null } };
+      amount: +$("#af-amt").value || 0, plan_set_amount: +$("#af-plan").value || 0, trim: $("#af-trim").value === "true", benchmark: null, pe_high: null, alerts: { above: null, below: null } };
     try {
       $("#af-add").disabled = true;
       D.settings = await updateJSON(P.settings, s => { if (!s.assets.some(x => x.symbol === a.symbol)) s.assets.push(a); }, `Add asset ${a.symbol}`);
@@ -770,6 +827,7 @@ function renderSettings() {
         <label class="small">Amount €<input type="number" step="1" data-a="${i}.amount" value="${a.amount ?? ""}"></label>
         <label class="small">Plan set €<input type="number" step="1" data-a="${i}.plan_set_amount" value="${a.plan_set_amount ?? ""}"></label>
         <label class="small">Benchmark<input type="text" data-a="${i}.benchmark" value="${esc(a.benchmark || "")}" placeholder="auto"></label>
+        <label class="small">Trims<select data-a="${i}.trim" data-boolsel="1"><option value="true" ${a.trim !== false ? "selected" : ""}>on</option><option value="false" ${a.trim === false ? "selected" : ""}>never trim</option></select></label>
         <label class="small">Trim if fwd P/E ≥<input type="number" data-a="${i}.pe_high" value="${a.pe_high ?? ""}" placeholder="off"></label>
         <label class="small">Alert above<input type="number" step="any" data-a="${i}.alerts.above" value="${a.alerts?.above ?? ""}" placeholder="off"></label>
         <label class="small">Alert below<input type="number" step="any" data-a="${i}.alerts.below" value="${a.alerts?.below ?? ""}" placeholder="off"></label>
@@ -805,7 +863,7 @@ function renderSettings() {
   $$("[data-p]", el).forEach(i => i.onchange = () => { let v = i.value; if (i.type === "number") v = v === "" ? null : +v; if (i.dataset.bool) v = v === "true"; setP(DRAFT, i.dataset.p, v); sums(); dirtyMark(); });
   $$("[data-a]", el).forEach(i => i.onchange = () => {
     const [ix, ...rest] = i.dataset.a.split("."), key = rest.join("."); let v = i.value.trim();
-    if (i.type === "number") v = v === "" ? null : +v; if (key === "symbol") v = v.toUpperCase(); if (key === "benchmark" && !v) v = null;
+    if (i.type === "number") v = v === "" ? null : +v; if (key === "symbol") v = v.toUpperCase(); if (key === "benchmark" && !v) v = null; if (i.dataset.boolsel) v = v === "true";
     setP(DRAFT.assets[+ix], key, v); dirtyMark();
   });
   $$("[data-del]", el).forEach(b => b.onclick = () => { DRAFT.assets.splice(+b.dataset.del, 1); renderSettings(); });

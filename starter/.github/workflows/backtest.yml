@@ -1,0 +1,31 @@
+# Backtest of the signals vs plain DCA. Started from the app (Portfolio → Run backtest),
+# monthly, or by committing data/backtest_request.json  {"years": 10}
+name: Backtest
+on:
+  workflow_dispatch:
+    inputs:
+      years: {description: "Years to test", required: false, default: "10"}
+  push:
+    paths: [data/backtest_request.json]
+  schedule:
+    - cron: "17 3 5 * *"
+permissions:
+  contents: write
+concurrency:
+  group: dca-backtest
+  cancel-in-progress: true
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - id: y
+        shell: bash
+        run: |
+          Y="${{ inputs.years }}"
+          if [ -z "$Y" ] && [ -f data/backtest_request.json ]; then Y=$(jq -r '.years // 10' data/backtest_request.json); fi
+          echo "years=${Y:-10}" >> "$GITHUB_OUTPUT"
+      - uses: cmark23/dca-signals-app/backtest@v2
+        with:
+          years: ${{ steps.y.outputs.years }}

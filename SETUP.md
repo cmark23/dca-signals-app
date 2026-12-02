@@ -27,8 +27,8 @@ This is a decision-support tool for your own savings plans, not investment advic
 4. Tick **Add a README file**.
 5. Click **Create repository**.
 
-## Step 2: Add the two workflow files
-These two small files make GitHub run the engine for you every evening.
+## Step 2: Add the workflow files
+These small files make GitHub run the engine for you every evening.
 
 **File 1**
 1. In your new repository click **Add file → Create new file**.
@@ -39,6 +39,10 @@ These two small files make GitHub run the engine for you every evening.
 **File 2**: the same steps with
 - file name `.github/workflows/search.yml`
 - content from https://raw.githubusercontent.com/cmark23/dca-signals-app/main/starter/.github/workflows/search.yml
+
+**File 3 (optional, for the backtest)**: the same steps with
+- file name `.github/workflows/backtest.yml`
+- content from https://raw.githubusercontent.com/cmark23/dca-signals-app/main/starter/.github/workflows/backtest.yml
 
 ## Step 3: Notifications (ntfy)
 1. Make up a **long, random topic name**, e.g. `dca-anna-7Hq2xP9tLm4R`. Anyone who knows the name can read your notifications, so make it hard to guess.

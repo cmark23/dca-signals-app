@@ -138,7 +138,7 @@ details summary{cursor:pointer}
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.0.1";
+const DASH_VERSION = "2.0.2";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }

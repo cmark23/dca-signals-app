@@ -1,5 +1,5 @@
 // Offline shell; data is always fetched fresh (network-first) and cached as a fallback.
-const CACHE = "dca-signals-v2.1.0";
+const CACHE = "dca-signals-v2.1.1";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
@@ -9,7 +9,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;   // never cache GitHub API calls
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request, { cache: "no-store" }).then(r => {
     const copy = r.clone(); caches.open(CACHE).then(c => c.put(url.pathname, copy)); return r;
   }).catch(() => caches.match(url.pathname)));
 });

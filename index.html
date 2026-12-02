@@ -138,7 +138,7 @@ details summary{cursor:pointer}
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.0.0";
+const DASH_VERSION = "2.0.1";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -556,10 +556,10 @@ function txForm() {
 const HEADS = {
   date: ["datum", "date", "buchungsdatum", "valuta", "handelstag", "ausführungsdatum"],
   isin: ["isin"], symbol: ["symbol", "ticker"], name: ["name", "wertpapier", "bezeichnung", "titel", "instrument"],
-  kind: ["typ", "type", "art", "transaktionsart", "buchungsart", "transaction"],
+  kind: ["transaktion", "transaktionsart", "buchungsart", "transaction", "typ", "type", "art"],
   shares: ["stück", "stueck", "anzahl", "shares", "quantity", "menge", "nominale"],
   amount: ["betrag", "amount", "gesamtbetrag", "wert", "summe", "total", "kurswert"],
-  fees: ["gebühren", "gebuehren", "fees", "fee", "provision", "kosten"],
+  fees: ["kommission", "gebühren", "gebuehren", "fees", "fee", "provision", "kosten"],
   broker: ["depot", "broker", "konto", "account"],
 };
 function parseCSV(text) {
@@ -575,7 +575,7 @@ function parseCSV(text) {
 }
 const deNum = s => { s = String(s ?? "").replace(/[€\s]/g, ""); if (!s) return NaN; if (/,\d{1,6}$/.test(s) || (s.includes(",") && s.includes(".") && s.lastIndexOf(",") > s.lastIndexOf("."))) s = s.replace(/\./g, "").replace(",", "."); else s = s.replace(/,/g, ""); return parseFloat(s); };
 const deDate = s => { s = String(s || "").trim(); let m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/); if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : null; };
-const kindOf = s => { s = String(s || "").toLowerCase(); if (/verkauf|sell|sale/.test(s)) return "sell"; if (/kauf|buy|sparplan|purchase|einbuchung/.test(s)) return "buy"; if (/dividend|ausschüttung|ertrag|zins/.test(s)) return "dividend"; if (/gebühr|fee|steuer|tax/.test(s)) return "fee"; return null; };
+const kindOf = s => { s = String(s || "").toLowerCase(); if (/split/.test(s)) return "split"; if (/verkauf|sell|sale|ausbuchung/.test(s)) return "sell"; if (/kauf|buy|sparplan|purchase|einbuchung/.test(s)) return "buy"; if (/dividend|ausschüttung|ertrag|zins/.test(s)) return "dividend"; if (/gebühr|fee|steuer|tax/.test(s)) return "fee"; return null; };
 function importFlow() {
   const el = $("#txform") || $("#v-portfolio");
   el.innerHTML = `<div class="card" style="background:var(--soft)"><h2>Import CSV</h2>
@@ -589,7 +589,7 @@ function importFlow() {
     const rows = parseCSV(text), head = rows[0].map(h => h.trim().toLowerCase());
     const col = {}, used = new Set();
     for (const pass of [0, 1]) for (const [k, names] of Object.entries(HEADS)) { if (col[k] != null) continue;
-      const i = head.findIndex((h, j) => !used.has(j) && names.some(n => pass ? h.startsWith(n + " ") || h.startsWith(n + "(") || h.startsWith(n + "_") : h === n)); if (i >= 0) { col[k] = i; used.add(i); } }
+      for (const n of names) { const i = head.findIndex((h, j) => !used.has(j) && (pass ? h.startsWith(n + " ") || h.startsWith(n + "(") || h.startsWith(n + "_") : h === n)); if (i >= 0) { col[k] = i; used.add(i); break; } } }
     const bdef = $("#csvb").value, bkeys = Object.keys(D.settings?.brokers || {});
     const guessBroker = s => { s = String(s || "").toLowerCase(); return bkeys.find(k => s.includes(k) || s.includes((D.settings.brokers[k].name || "").toLowerCase().split(" ")[0])) || bdef; };
     const out = [], skipped = [];
@@ -597,6 +597,8 @@ function importFlow() {
       const g = k => col[k] != null ? r[col[k]] : "";
       const date = deDate(g("date")), kind = kindOf(g("kind")) || (deNum(g("amount")) < 0 ? "buy" : null), amount = Math.abs(deNum(g("amount"))), shares = Math.abs(deNum(g("shares")));
       const isin = (g("isin") || "").trim().toUpperCase() || null, symbol = (g("symbol") || "").trim().toUpperCase();
+      if (kind === "split" && date && (isin || symbol) && shares > 0) { const rk = String(g("kind")).toLowerCase(); out.push({ date, isin, symbol: symbol || "", name: (g("name") || "").trim() || null, broker: bdef, kind: "split", ratio: /reverse/.test(rk) ? 1 / shares : shares, apply: false, amount: 0, shares: 0, source: "import" }); return; }
+      if (date && date > today()) { skipped.push(n + 2); return; }
       if (!date || !kind || !(amount > 0) || !(isin || symbol)) { skipped.push(n + 2); return; }
       out.push({ date, isin, symbol: symbol || "", name: (g("name") || "").trim() || null, broker: col.broker != null ? guessBroker(g("broker")) : bdef,
         kind, amount, shares: isNaN(shares) ? 0 : shares, fees: Math.abs(deNum(g("fees"))) || 0, source: "import" });

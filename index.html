@@ -115,6 +115,13 @@ table.data td:not(:first-child),table.data th:not(:first-child){text-align:right
 #todo-badge{display:none;background:var(--neg);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;margin-left:3px;vertical-align:top}
 nav button{position:relative}
 details summary{cursor:pointer}
+
+#modal{position:fixed;inset:0;z-index:20;background:rgba(10,15,20,.45);display:none;align-items:flex-start;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 12px 12px;overflow:auto}
+#modal .sheet{background:var(--card);border-radius:16px;width:100%;max-width:560px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.res{display:flex;gap:10px;align-items:center;padding:10px 6px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px}
+.res:hover,.res:focus{background:var(--soft);outline:none}
+.res .sym{font-size:15px;min-width:84px}
+.res .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -134,11 +141,12 @@ details summary{cursor:pointer}
 </main>
 <nav><button data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Signals</button><button data-v="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>To do<span id=todo-badge></span></button><button data-v="portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Portfolio</button><button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Triggers</button><button data-v="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>Connect</button></nav>
 <div id="toast"></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <script id="demo-data" type="application/json"></script>
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.0.3";
+const DASH_VERSION = "2.1.0";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -634,7 +642,95 @@ const SCHEMA = [
 ];
 const getP = (o, p) => p.split(".").reduce((a, k) => a?.[k], o);
 const setP = (o, p, v) => { const ks = p.split("."), last = ks.pop(); ks.reduce((a, k) => a[k] ??= {}, o)[last] = v; };
-function addAssetFlow() { show("settings"); setTimeout(() => { DRAFT.assets.push({ symbol: "", name: "", type: "stock", broker: "scalable", mode: "buy", amount: DRAFT.base_amount || 50, plan_set_amount: 0, benchmark: null, pe_high: null, alerts: { above: null, below: null } }); renderSettings(); const ins = $$('[data-a$=".symbol"]'); ins[ins.length - 1]?.focus(); }, 50); }
+let UNI = null;
+async function universe() { if (!UNI) { try { UNI = await readJSON("data/universe.json", []); } catch (e) { UNI = []; } } return UNI; }
+const norm = x => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+function closeModal() { $("#modal").style.display = "none"; }
+function addAssetFlow() {
+  if (view !== "settings" && view !== "overview") show("overview");
+  $("#modal").style.display = "flex";
+  $("#sheet").innerHTML = `<div class="row"><h2 class="grow">Add asset</h2><button class="iconbtn" id="as-x" aria-label="Close">✕</button></div>
+    <input type="text" id="as-q" placeholder="Name, symbol or ISIN – e.g. Mirion" autocomplete="off" style="margin-top:8px">
+    <div class="small muted" style="margin-top:6px">Your holdings, your assets and ~130 popular stocks, ETFs, indices and crypto. Not listed? Search all markets.</div>
+    <div id="as-res" style="margin-top:6px"></div>
+    <div class="btns"><button class="btn sec small" id="as-live" ${connected() || usingDemo ? "" : "disabled"}>Search all markets</button><span class="small muted" id="as-status"></span></div>
+    <div id="as-form"></div>`;
+  $("#as-x").onclick = closeModal; $("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+  const q = $("#as-q"); q.focus();
+  q.oninput = () => localSearch(q.value);
+  q.onkeydown = e => { if (e.key === "Enter") { const f = $("#as-res .res"); if (f) f.click(); else liveSearch(q.value); } };
+  $("#as-live").onclick = () => liveSearch(q.value);
+  universe().then(() => localSearch(""));
+}
+function renderResults(list, note) {
+  const have = new Set((DRAFT || D.settings).assets.map(a => a.symbol));
+  $("#as-res").innerHTML = (note ? `<div class="small muted" style="padding:6px 0">${note}</div>` : "") + list.slice(0, 15).map((r, i) => `
+    <div class="res" tabindex="0" data-i="${i}"><span class="sym">${esc(r.symbol)}</span>
+      <span class="nm">${esc(r.name)}<div class="small muted">${esc(r.type || "")}${r.exchange ? " · " + esc(r.exchange) : ""}${r.isin ? " · " + esc(r.isin) : ""}${r.held_shares ? ` · held${r.brokers?.length ? " at " + r.brokers.map(brokerName).map(esc).join(", ") : ""}` : ""}</div></span>
+      ${have.has(r.symbol) ? `<span class="chip">tracked</span>` : ""}</div>`).join("");
+  $$("#as-res .res").forEach(el => { const r = list[+el.dataset.i]; el.onclick = () => pickAsset(r); el.onkeydown = e => { if (e.key === "Enter") pickAsset(r); }; });
+}
+function localSearch(qs) {
+  const q = norm(qs.trim()), U = UNI || [];
+  if (!q) { renderResults(U.filter(r => r.source === "holding" && !r.in_settings && r.held_shares > 0), U.some(r => r.source === "holding" && !r.in_settings) ? "Holdings not yet tracked:" : ""); return; }
+  const scored = U.map(r => { const s = norm(r.symbol), n = norm(r.name), i = norm(r.isin);
+    const sc = s === q ? 100 : i === q ? 95 : s.startsWith(q) ? 80 : n.startsWith(q) ? 70 : n.split(/[\s.,-]+/).some(w => w.startsWith(q)) ? 60 : n.includes(q) ? 40 : 0;
+    return [sc ? sc + (r.source === "holding" ? 5 : 0) : 0, r]; }).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  renderResults(scored, scored.length ? "" : `No match in your list – press <b>Search all markets</b>.`);
+}
+async function liveSearch(qs) {
+  const q = qs.trim(); if (q.length < 2) return toast("Type a name, symbol or ISIN first");
+  const st = $("#as-status"), rid = Math.random().toString(36).slice(2, 10);
+  if (usingDemo) { renderResults([{ symbol: "MIR", name: "Mirion Technologies, Inc.", type: "stock", exchange: "NYSE" }, { symbol: "2WY.F", name: "Mirion Technologies", type: "stock", exchange: "Frankfurt" }], "Demo results"); return; }
+  try {
+    st.textContent = "Starting search…";
+    await gh(`/actions/workflows/search.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: conn.branch, inputs: { query: q, request_id: rid } }) });
+    const t0 = Date.now();
+    while (Date.now() - t0 < 180000) {
+      st.textContent = `Searching Yahoo for “${q}” … ${Math.round((Date.now() - t0) / 1000)} s (usually under a minute)`;
+      await new Promise(r => setTimeout(r, 5000));
+      if ($("#modal").style.display === "none") return;
+      const res = await readJSON("data/search.json", null).catch(() => null);
+      if (res && res.request_id === rid) {
+        st.textContent = res.error ? "Search error: " + res.error : "";
+        renderResults(res.results.map(r => ({ ...r, source: "search" })), res.results.length ? `Listings for “${esc(q)}” – pick the exchange you hold (US listings convert to € automatically):` : "No results on Yahoo.");
+        return;
+      }
+    }
+    st.textContent = "No answer yet – the search job may still be queued. Try again in a minute.";
+  } catch (e) { st.textContent = "Search failed: " + e.message; }
+}
+function pickAsset(r) {
+  const cfg = DRAFT || D.settings, bk = Object.keys(cfg.brokers);
+  if (cfg.assets.some(a => a.symbol === r.symbol)) { toast(`${r.symbol} is already tracked`); return; }
+  const broker = r.brokers?.[0] || "scalable", type = TYPES.includes(r.type) ? r.type : "stock";
+  const watchDefault = type === "index";
+  $("#as-res").innerHTML = ""; $("#as-live").parentElement.style.display = "none"; $("#as-q").value = r.name;
+  $("#as-form").innerHTML = `<div class="card" style="background:var(--soft);margin:10px 0 0">
+    <div class="row"><b class="grow">${esc(r.symbol)}</b><span class="small muted">${esc(r.exchange || r.source || "")}</span></div>
+    <div class="grid four" style="margin-top:8px">
+      <label class="small">Name<input type="text" id="af-name" value="${esc(r.name)}"></label>
+      <label class="small">Type<select id="af-type">${TYPES.map(t => `<option ${t === type ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label class="small">Broker<select id="af-broker">${bk.map(b => `<option value="${esc(b)}" ${b === broker ? "selected" : ""}>${esc(cfg.brokers[b].name)}</option>`).join("")}</select></label>
+      <label class="small">Mode<select id="af-mode"><option value="buy" ${watchDefault ? "" : "selected"}>buy (savings plan)</option><option value="watch" ${watchDefault ? "selected" : ""}>watch only</option></select></label>
+      <label class="small">Amount € / month<input type="number" id="af-amt" value="${cfg.base_amount || 50}"></label>
+      <label class="small">Plan currently set €<input type="number" id="af-plan" value="0"></label>
+    </div>
+    <div class="small muted" style="margin-top:6px">${r.held_shares ? `You hold ${fmt(r.held_shares, 4)} shares${r.brokers?.length ? " at " + r.brokers.map(brokerName).map(esc).join(", ") : ""}. ` : ""}“Plan currently set” = what your broker's savings plan executes today (0 = none yet; you'll get a To do to start it).</div>
+    <div class="btns"><button class="btn" id="af-add">${connected() ? "Add & run now" : "Add"}</button><button class="btn sec" id="af-back">Back</button></div></div>`;
+  $("#af-back").onclick = () => { $("#as-form").innerHTML = ""; $("#as-live").parentElement.style.display = ""; localSearch($("#as-q").value); };
+  $("#af-add").onclick = async () => {
+    const a = { symbol: r.symbol, name: $("#af-name").value.trim() || r.symbol, type: $("#af-type").value, broker: $("#af-broker").value, mode: $("#af-mode").value,
+      amount: +$("#af-amt").value || 0, plan_set_amount: +$("#af-plan").value || 0, benchmark: null, pe_high: null, alerts: { above: null, below: null } };
+    try {
+      $("#af-add").disabled = true;
+      D.settings = await updateJSON(P.settings, s => { if (!s.assets.some(x => x.symbol === a.symbol)) s.assets.push(a); }, `Add asset ${a.symbol}`);
+      DRAFT = structuredClone(D.settings); closeModal(); toast(`${a.symbol} added`);
+      if (connected() && !usingDemo) await dispatch(false);
+      render();
+    } catch (e) { toast("Failed: " + e.message, 5000); $("#af-add").disabled = false; }
+  };
+}
 function renderSettings() {
   const el = $("#v-settings");
   if (!DRAFT) { el.innerHTML = `<div class="card muted">No settings loaded.</div>`; return; }
@@ -691,7 +787,7 @@ function renderSettings() {
     setP(DRAFT.assets[+ix], key, v); dirtyMark();
   });
   $$("[data-del]", el).forEach(b => b.onclick = () => { DRAFT.assets.splice(+b.dataset.del, 1); renderSettings(); });
-  $("#adda").onclick = () => { DRAFT.assets.push({ symbol: "", name: "", type: "stock", broker: "scalable", mode: "buy", amount: DRAFT.base_amount || 50, plan_set_amount: 0, benchmark: null, pe_high: null, alerts: { above: null, below: null } }); renderSettings(); };
+  $("#adda").onclick = addAssetFlow;
   $$("[data-tr]", el).forEach(i => i.onchange = () => { const [ix, k] = i.dataset.tr.split("."); let v = i.value; if (k === "extension") v = +v / 100; if (k === "pct") v = +v; DRAFT.trim.ladder[+ix][k] = v; dirtyMark(); });
   $$("[data-trdel]", el).forEach(b => b.onclick = () => { DRAFT.trim.ladder.splice(+b.dataset.trdel, 1); renderSettings(); });
   $("#addtr").onclick = () => { DRAFT.trim.ladder.push({ extension: 1, label: `Trim ${DRAFT.trim.ladder.length + 1}`, pct: 20 }); renderSettings(); };
@@ -747,6 +843,7 @@ function renderConnect() {
 /* ================================================================== boot */
 $$("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
 $("#refresh").onclick = load;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 window.addEventListener("hashchange", () => show(location.hash.slice(1) || "overview", false));
 let rt, lastW = innerWidth; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lastW) < 40 || $("#txform")?.innerHTML || view === "settings") return; lastW = innerWidth; render(); }, 200); });
 if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} }

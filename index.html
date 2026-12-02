@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0f1720">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>DCA Signals</title>
 <meta name="dca-repo" content="cmark23/dca-signals">
+<title>DCA Signals</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -98,6 +98,23 @@ table.edit th{font-size:12px;color:var(--muted);font-weight:500}
 .kv b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
 .kv span{font-size:12px;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:14px;z-index:9;display:none;max-width:90vw}
+
+.card.action{cursor:pointer;border-color:var(--normal)}
+.kind{display:inline-block;color:#fff;font-size:12px;font-weight:650;padding:2px 9px;border-radius:999px}
+.grid.four{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.asset-row{padding:12px 0;border-top:1px solid var(--line)}.asset-row:first-of-type{border-top:0}
+label.small input,label.small select{margin-top:3px}
+table.data{width:100%;border-collapse:collapse;font-size:14px}
+table.data th{font-size:12px;color:var(--muted);font-weight:500;text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+table.data td{white-space:nowrap;padding:7px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+table.data td:not(:first-child),table.data th:not(:first-child){text-align:right}
+.scroll{overflow-x:auto}
+.kv.big b{font-size:20px}
+.card.sticky{position:sticky;top:64px;z-index:3}
+.stock.add{display:flex;align-items:center;justify-content:center;min-height:90px;border-style:dashed}
+#todo-badge{display:none;background:var(--neg);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;margin-left:3px;vertical-align:top}
+nav button{position:relative}
+details summary{cursor:pointer}
 </style>
 </head>
 <body>
@@ -105,67 +122,87 @@ table.edit th{font-size:12px;color:var(--muted);font-weight:500}
   <h1>DCA Signals <span class="sub" id="asof">loading…</span></h1>
   <button class="iconbtn" id="refresh" title="Reload data" aria-label="Reload data">↻</button>
 </header>
-
 <main>
   <div id="banners"></div>
   <section id="v-overview"></section>
   <section id="v-detail" class="hidden"></section>
+  <section id="v-todo" class="hidden"></section>
+  <section id="v-portfolio" class="hidden"></section>
   <section id="v-settings" class="hidden"></section>
   <section id="v-connect" class="hidden"></section>
   <p class="small muted" style="text-align:center;margin-top:24px">Decision support for your own savings plan, not investment advice.</p>
 </main>
-
-<nav>
-  <button data-v="overview" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Signals</button>
-  <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Triggers</button>
-  <button data-v="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>Connect</button>
-</nav>
+<nav><button data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Signals</button><button data-v="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>To do<span id=todo-badge></span></button><button data-v="portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Portfolio</button><button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Triggers</button><button data-v="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>Connect</button></nav>
 <div id="toast"></div>
-
-<!-- Filled only in the demo build. In your repo this stays empty. -->
 <script id="demo-data" type="application/json"></script>
-
 <script>
 "use strict";
-/* ------------------------------------------------------------------ storage + state */
+/* ================================================================== basics */
+const DASH_VERSION = "2.0.0";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-const SIGNALS = "docs/data/signals.json", SETTINGS = "docs/data/settings.json";
+const P = { signals: "data/signals.json", settings: "data/settings.json", portfolio: "data/portfolio.json",
+            todo: "data/todo.json", tx: "data/transactions.json" };
 const DEFAULT_REPO = (document.querySelector('meta[name="dca-repo"]')?.content || "").split("/");
-let conn = LS.get("dca.conn", { owner: DEFAULT_REPO[0] || "", repo: DEFAULT_REPO[1] || "", branch: "main", token: "" });
-let DATA = null, CFG = null, DRAFT = null, usingDemo = false, current = "overview", detailSym = null, range = 260;
+let conn = LS.get("dca.conn2", null) || (() => { const o = LS.get("dca.conn", {}); return { owner: o.owner || DEFAULT_REPO[0] || "", repo: o.repo || DEFAULT_REPO[1] || "", branch: o.branch || "main", token: o.token || "" }; })();
+let D = { signals: null, settings: null, portfolio: null, todo: [], tx: [] }, DRAFT = null, usingDemo = false;
+let view = "overview", detailSym = null, range = 260, txShow = 30, tokenExp = null;
 const DEMO = (() => { try { const t = document.getElementById("demo-data").textContent.trim(); return t ? JSON.parse(t) : null; } catch (e) { return null; } })();
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const connected = () => !!(conn.owner && conn.repo && conn.token);
-const stateCls = s => (s || "").startsWith("Trim") ? "Trim" : s;
-const fmt = (x, d = 2) => x == null ? "–" : Number(x).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const stateCls = s => (s || "").startsWith("Trim") ? "Trim" : (s || "Normal");
+const fmt = (x, d = 2) => x == null || isNaN(x) ? "–" : Number(x).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (x, d = 1) => x == null ? "–" : (x >= 0 ? "+" : "") + (x * 100).toFixed(d) + "%";
 const sgn = (x, d = 2) => x == null ? "n/a" : (x >= 0 ? "+" : "") + Number(x).toFixed(d);
-const money = x => (DATA?.currency === "EUR" || !DATA) ? `${Math.round(x)} €` : `${Math.round(x)} ${DATA.currency}`;
+const eur = (x, d = 0) => x == null ? "–" : `${fmt(x, d)} €`;
+const cls = x => x == null ? "" : x >= 0 ? "up" : "down";
+const today = () => new Date().toISOString().slice(0, 10);
+const uid = () => "t_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const brokerName = b => D.settings?.brokers?.[b]?.name || b || "–";
 function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); }
 
-/* ------------------------------------------------------------------ GitHub API */
+/* ================================================================== GitHub I/O */
 async function gh(path, opts = {}) {
   const r = await fetch(`https://api.github.com/repos/${conn.owner}/${conn.repo}${path}`, {
     ...opts, cache: "no-store",
     headers: { Authorization: `Bearer ${conn.token}`, "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) }
   });
-  if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  const exp = r.headers.get("github-authentication-token-expiration");
+  if (exp) tokenExp = exp.slice(0, 10);
+  if (!r.ok) { const e = new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 160)}`); e.status = r.status; throw e; }
   return r;
 }
-const b64 = s => { const b = new TextEncoder().encode(s); let o = ""; for (let i = 0; i < b.length; i++) o += String.fromCharCode(b[i]); return btoa(o); };
+const ref = () => encodeURIComponent(conn.branch || "main");
+const b64enc = s => { const b = new TextEncoder().encode(s); let o = ""; for (let i = 0; i < b.length; i++) o += String.fromCharCode(b[i]); return btoa(o); };
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
 
-async function loadJSON(path) {
-  if (connected()) {
-    const r = await gh(`/contents/${path}?ref=${encodeURIComponent(conn.branch || "main")}`, { headers: { Accept: "application/vnd.github.raw+json" } });
-    return r.json();
+async function readJSON(path, fallback) {
+  if (usingDemo) return structuredClone(DEMO[path] ?? fallback);
+  try {
+    if (connected()) return await (await gh(`/contents/${path}?ref=${ref()}`, { headers: { Accept: "application/vnd.github.raw+json" } })).json();
+    const r = await fetch(path + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw Object.assign(new Error(`${path}: HTTP ${r.status}`), { status: r.status }); return await r.json();
+  } catch (e) { if (e.status === 404 && fallback !== undefined) return fallback; throw e; }
+}
+/* read-modify-write with optimistic locking; fn(obj) mutates or returns new obj */
+async function updateJSON(path, fn, message, fallback) {
+  if (usingDemo) { const o = structuredClone(DEMO[path] ?? fallback); const n = fn(o) ?? o; DEMO[path] = n; return n; }
+  if (!connected()) throw new Error("Connect your GitHub repo first (Connect tab).");
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let sha, obj;
+    try { const m = await (await gh(`/contents/${path}?ref=${ref()}`)).json(); sha = m.sha; obj = JSON.parse(b64dec(m.content || "")); }
+    catch (e) { if (e.status === 404) { obj = structuredClone(fallback); } else throw e; }
+    const next = fn(obj) ?? obj;
+    try {
+      await gh(`/contents/${path}`, { method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, content: b64enc(JSON.stringify(next, null, 2) + "\n"), branch: conn.branch, ...(sha ? { sha } : {}) }) });
+      return next;
+    } catch (e) { if (e.status === 409 || e.status === 422) { await new Promise(r => setTimeout(r, 600 * (attempt + 1))); continue; } throw e; }
   }
-  const r = await fetch(path.replace(/^docs\//, "") + "?t=" + Date.now(), { cache: "no-store" });
-  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-  return r.json();
+  throw new Error("Save conflicted 4 times – reload and try again.");
 }
 
 async function load() {
@@ -173,26 +210,32 @@ async function load() {
   const banners = [];
   usingDemo = false;
   try {
-    [DATA, CFG] = await Promise.all([loadJSON(SIGNALS), loadJSON(SETTINGS)]);
-    LS.set("dca.cache", { DATA, CFG });
+    const [signals, settings] = await Promise.all([readJSON(P.signals), readJSON(P.settings)]);
+    const [portfolio, todo, tx] = await Promise.all([readJSON(P.portfolio, { has_data: false }), readJSON(P.todo, []), readJSON(P.tx, [])]);
+    D = { signals, settings, portfolio, todo, tx };
+    LS.set("dca.cache2", D);
   } catch (e) {
-    const cache = LS.get("dca.cache", null);
-    if (cache && !DEMO) { ({ DATA, CFG } = cache); banners.push(`<div class="banner err">Offline – showing last saved data. (${esc(e.message)})</div>`); }
-    else if (DEMO) { DATA = DEMO.signals; CFG = DEMO.settings; usingDemo = true; }
-    else { banners.push(`<div class="banner err">Could not load data: ${esc(e.message)}<br>Open <b>Connect</b> to link your GitHub repo.</div>`); }
+    const cache = LS.get("dca.cache2", null);
+    if (DEMO && !connected()) { usingDemo = true; D = { signals: DEMO[P.signals], settings: DEMO[P.settings], portfolio: DEMO[P.portfolio], todo: DEMO[P.todo] || [], tx: DEMO[P.tx] || [] }; }
+    else if (cache) { D = cache; banners.push(`<div class="banner err">Offline – showing last saved data. (${esc(e.message)})</div>`); }
+    else banners.push(`<div class="banner err">Could not load data: ${esc(e.message)}<br>Open <b>Connect</b> to link your GitHub repo.</div>`);
   }
-  if (usingDemo || DATA?.demo) banners.push(`<div class="banner demo"><b>Demo data.</b> Synthetic prices and news so you can explore the interface. Connect your repo to see live signals.</div>`);
-  if (DATA?.events_today?.length) banners.push(`<div class="banner ev"><b>Changed today:</b> ${DATA.events_today.map(e => `${esc(e.symbol)} ${esc(e.from)} → <b>${esc(e.to)}</b>`).join(" · ")}</div>`);
+  const S = D.signals;
+  if (usingDemo || S?.demo) banners.push(`<div class="banner demo"><b>Demo data.</b> Synthetic prices, holdings and to-dos so you can explore every tab.</div>`);
+  if (S?.engine_version && S.engine_version !== DASH_VERSION && !DASH_VERSION.startsWith("__")) banners.push(`<div class="banner ev">Engine ${esc(S.engine_version)} · dashboard ${esc(DASH_VERSION)} – reload the page to get the latest dashboard.</div>`);
   $("#banners").innerHTML = banners.join("");
-  DRAFT = CFG ? structuredClone(CFG) : null;
-  if (DATA) {
-    const t = new Date(DATA.generated_at);
-    $("#asof").textContent = `Market close ${DATA.market_date} · updated ${t.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
-  } else $("#asof").textContent = "no data";
+  DRAFT = D.settings ? structuredClone(D.settings) : null;
+  $("#asof").textContent = S ? `Market close ${S.market_date} · updated ${new Date(S.generated_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : "no data";
+  updateBadge();
+  if (tokenExp && D.settings && D.settings.notifications?.token_expires !== tokenExp && connected() && !usingDemo) {
+    updateJSON(P.settings, s => { s.notifications = s.notifications || {}; s.notifications.token_expires = tokenExp; }, "Record dashboard token expiry")
+      .then(s => { D.settings = s; DRAFT = structuredClone(s); }).catch(() => {});
+  }
   render();
 }
+function updateBadge() { const n = (D.todo || []).filter(t => t.status === "open").length; const b = $("#todo-badge"); b.textContent = n; b.style.display = n ? "inline-block" : "none"; }
 
-/* ------------------------------------------------------------------ charts (dependency-free SVG) */
+/* ================================================================== charts */
 function chart(el, { dates, series = [], bars = null, height = 190, hlines = [], fmtY = v => fmt(v) }) {
   const W = Math.max(280, el.clientWidth || 600), H = height, padL = 4, padR = 46, padT = 8, padB = 20;
   const n = dates.length; if (!n) { el.innerHTML = `<div class="muted small">No data</div>`; return; }
@@ -226,94 +269,106 @@ function chart(el, { dates, series = [], bars = null, height = 190, hlines = [],
   const hide = () => { tip.style.display = "none"; xh.setAttribute("opacity", "0"); };
   sv.addEventListener("pointermove", move); sv.addEventListener("pointerdown", move); sv.addEventListener("pointerleave", hide);
 }
+
 function scoreBar(s) {
   if (s == null) return `<div class="bar"><span class="mid"></span></div>`;
   const w = Math.abs(s) * 50, left = s >= 0 ? 50 : 50 - w;
   return `<div class="bar"><i style="left:${left}%;width:${w}%;background:${s >= 0 ? "var(--pos)" : "var(--neg)"}"></i><span class="mid"></span></div>`;
 }
 
-/* ------------------------------------------------------------------ views */
-function show(v) {
-  current = v;
-  ["overview", "detail", "settings", "connect"].forEach(k => $("#v-" + k).classList.toggle("hidden", k !== v));
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v || (v === "detail" && b.dataset.v === "overview")));
+/* ================================================================== routing */
+const VIEWS = ["overview", "detail", "todo", "portfolio", "settings", "connect"];
+function show(v, push = true) {
+  view = VIEWS.includes(v) ? v : "overview";
+  VIEWS.forEach(k => $("#v-" + k).classList.toggle("hidden", k !== view));
+  $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === view || (view === "detail" && b.dataset.v === "overview")));
+  if (push && view !== "detail") history.replaceState(null, "", view === "overview" ? location.pathname : "#" + view);
   render(); window.scrollTo(0, 0);
 }
 function render() {
-  if (current === "overview") renderOverview();
-  if (current === "detail") renderDetail();
-  if (current === "settings") renderSettings();
-  if (current === "connect") renderConnect();
+  ({ overview: renderOverview, detail: renderDetail, todo: renderTodo, portfolio: renderPortfolio, settings: renderSettings, connect: renderConnect })[view]();
 }
 
-function nextRunDate() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString(undefined, { day: "numeric", month: "short" }); }
-
+/* ================================================================== signals */
+function nextRunText() {
+  const br = D.settings?.brokers || {}; const days = [...new Set(Object.values(br).map(b => b.execution_day || 1))];
+  const d = new Date(); const day = Math.min(...days, 28); let n = new Date(d.getFullYear(), d.getMonth(), day); if (n < d) n = new Date(d.getFullYear(), d.getMonth() + 1, day);
+  return n.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
 function renderOverview() {
-  const el = $("#v-overview");
-  if (!DATA) { el.innerHTML = ""; return; }
-  const m = DATA.market, total = DATA.stocks.reduce((a, s) => a + (s.amount || 0), 0);
-  const baseTotal = DATA.base_amount * DATA.stocks.length;
+  const el = $("#v-overview"), S = D.signals;
+  if (!S) { el.innerHTML = ""; return; }
+  const m = S.market, assets = S.assets || [], buys = assets.filter(a => a.mode === "buy");
+  const total = buys.reduce((a, s) => a + (s.amount || 0), 0), base = buys.reduce((a, s) => a + (s.base_amount || 0), 0);
+  const openTodos = (D.todo || []).filter(t => t.status === "open");
+  const pt = D.portfolio?.totals;
   el.innerHTML = `
+  ${openTodos.length ? `<div class="card action" onclick="show('todo')"><div class="row"><b class="grow">${openTodos.length} action${openTodos.length > 1 ? "s" : ""} required</b><span>›</span></div>
+     <div class="small muted">${openTodos.slice(0, 3).map(t => esc(t.title)).join("<br>")}</div></div>` : ""}
   <div class="grid two">
     <div class="card">
       <div class="row"><h2 class="grow">Market regime</h2><span class="badge b-${m.regime}">${esc(m.mood)}</span></div>
-      <div class="row small muted" style="margin:2px 0 8px"><span class="grow">Composite ${sgn(m.score)} · sets the base speed for all stocks</span></div>
+      <div class="small muted" style="margin:2px 0 8px">Composite ${sgn(m.score)} · sets the base speed for all assets</div>
       ${scoreBar(m.score)}
       <div style="margin-top:8px">${Object.values(m.components).map(c => `
         <div class="comp"><div><div>${esc(c.label)}</div><div class="val">${esc(c.display)}</div></div>
         <div class="sc">${sgn(c.score)}<div class="small muted" style="font-weight:400">w ${c.weight}</div></div>
-        <div class="small muted" style="grid-column:1/-1">${esc(c.hint || "")}</div></div>`).join("")}
-      </div>
+        <div class="small muted" style="grid-column:1/-1">${esc(c.hint || "")}</div></div>`).join("")}</div>
     </div>
     <div class="card">
-      <h2>Next savings run · ${nextRunDate()}</h2>
-      <div class="total">${money(total)}</div>
-      <div class="small muted">Baseline ${money(baseTotal)} (${DATA.stocks.length} × ${money(DATA.base_amount)}) · states confirm after ${DATA.confirm_days} runs</div>
+      <h2>Next savings run · ${nextRunText()}</h2>
+      <div class="total">${eur(total)}</div>
+      <div class="small muted">Baseline ${eur(base)} · states confirm after ${S.confirm_days} runs</div>
+      ${pt ? `<div class="kv" style="margin-top:10px"><div><span>Portfolio</span><b>${eur(pt.value)}</b></div><div><span>Return p.a.</span><b class="${cls(pt.xirr)}">${pct(pt.xirr)}</b></div></div>` : ""}
       <div id="mkt-hist" class="chart" style="margin-top:10px"></div>
-      <div class="legend"><span><i style="background:var(--normal)"></i>Market score history</span></div>
     </div>
   </div>
-  <h3>Your stocks</h3>
-  <div class="grid two">${DATA.stocks.map(s => `
+  <h3>Your assets</h3>
+  <div class="grid two">${assets.map(s => `
     <div class="card stock" data-sym="${esc(s.symbol)}">
       <div class="row">
         <div class="grow"><span class="sym">${esc(s.symbol)}</span> <span class="muted small">${esc(s.name)}</span>
-          <div class="price">${fmt(s.price)} <span class="${(s.chg1d || 0) >= 0 ? "up" : "down"} small">${pct(s.chg1d)}</span></div></div>
-        <div style="text-align:right"><span class="badge b-${stateCls(s.state)}">${esc(s.state)}</span>
-          <div class="small" style="margin-top:3px"><b>${money(s.amount)}</b></div></div>
+          <div class="small muted">${esc(s.type)} · ${esc(s.broker_name)}${s.mode === "watch" ? " · watch only" : ""}</div>
+          <div class="price">${s.error ? `<span class="down">no data</span>` : `${fmt(s.price)} <span class="small muted">${esc(s.currency || "")}</span> <span class="${cls(s.chg1d)} small">${pct(s.chg1d)}</span>`}</div></div>
+        <div style="text-align:right">${s.mode === "buy" ? `<span class="badge b-${stateCls(s.state)}">${esc(s.state)}</span><div class="small" style="margin-top:3px"><b>${eur(s.amount)}</b></div>` : `<span class="chip">watch</span><div class="small muted" style="margin-top:3px">${esc(s.state)}</div>`}</div>
       </div>
-      <div class="row small muted" style="margin:8px 0 4px"><span class="grow">Stock score ${sgn(s.score)}${s.coverage != null && s.coverage < 1 ? ` · ${Math.round(s.coverage * 100)}% data` : ""}</span>
-        ${s.pending ? `<span class="chip">→ ${esc(s.pending)} ${s.pending_count}/${DATA.confirm_days}</span>` : ""}
-        ${s.neg_news_block ? `<span class="chip neg">news</span>` : ""}</div>
+      <div class="row small muted" style="margin:8px 0 4px"><span class="grow">Score ${sgn(s.score)}${s.coverage != null && s.coverage < 1 ? ` · ${Math.round(s.coverage * 100)}% data` : ""}${s.held_shares ? ` · ${fmt(s.held_shares, 4)} sh held` : ""}</span>
+        ${s.pending ? `<span class="chip">→ ${esc(s.pending)} ${s.pending_count}/${S.confirm_days}</span>` : ""}
+        ${s.neg_news_block ? `<span class="chip neg">news</span>` : ""}
+        ${s.mode === "buy" && s.plan_set_amount != null && Math.abs(s.plan_set_amount - s.amount) > 0.004 ? `<span class="chip">plan ${eur(s.plan_set_amount)}</span>` : ""}</div>
       ${scoreBar(s.score)}
     </div>`).join("")}
+    <div class="card stock add" onclick="addAssetFlow()"><div class="muted">+ Add asset</div></div>
   </div>`;
-  el.querySelectorAll(".stock").forEach(c => c.onclick = () => { detailSym = c.dataset.sym; show("detail"); });
+  $$(".stock[data-sym]", el).forEach(c => c.onclick = () => { detailSym = c.dataset.sym; show("detail", false); });
   const h = m.history || [];
-  if (h.length > 1) chart($("#mkt-hist"), { dates: h.map(x => x.date), series: [{ values: h.map(x => x.score), color: "var(--normal)", label: "score" }], height: 110,
-    hlines: CFG ? [{ y: CFG.market.fast_threshold, color: "var(--fast)" }, { y: CFG.market.slow_threshold, color: "var(--slow)" }] : [], fmtY: v => sgn(v) });
-  else $("#mkt-hist").innerHTML = `<div class="small muted">History builds up after a few daily runs.</div>`;
+  if (h.length > 1) chart($("#mkt-hist"), { dates: h.map(x => x.date), series: [{ values: h.map(x => x.score), color: "var(--normal)", label: "market score" }], height: 100,
+    hlines: D.settings ? [{ y: D.settings.market.fast_threshold, color: "var(--fast)" }, { y: D.settings.market.slow_threshold, color: "var(--slow)" }] : [], fmtY: v => sgn(v) });
+  else $("#mkt-hist").innerHTML = `<div class="small muted">Market history builds up after a few runs.</div>`;
 }
 
 function renderDetail() {
-  const el = $("#v-detail"), s = DATA?.stocks.find(x => x.symbol === detailSym);
+  const el = $("#v-detail"), s = D.signals?.assets.find(x => x.symbol === detailSym);
   if (!s) { show("overview"); return; }
-  const ch = s.chart, comps = Object.values(s.components);
+  const ch = s.chart, comps = Object.values(s.components || {}), S = D.signals;
+  const pos = D.portfolio?.assets?.find(a => a.symbol === s.symbol);
   el.innerHTML = `
-  <button class="iconbtn" id="back" style="margin-bottom:10px">‹ All stocks</button>
+  <button class="iconbtn" id="back" style="margin-bottom:10px">‹ All assets</button>
   <div class="card">
     <div class="row"><div class="grow"><span class="sym" style="font-size:22px">${esc(s.symbol)}</span> <span class="muted">${esc(s.name)}</span>
-      <div class="price" style="font-size:20px">${fmt(s.price)} <span class="${(s.chg1d || 0) >= 0 ? "up" : "down"} small">${pct(s.chg1d)}</span></div></div>
-      <div style="text-align:right"><span class="badge b-${stateCls(s.state)}" style="font-size:14px">${esc(s.state)}</span><div style="margin-top:4px"><b>${money(s.amount)}</b> / month</div>
+      <div class="small muted">${esc(s.type)} · ${esc(s.broker_name)} · benchmark ${esc(s.benchmark || "–")}</div>
+      <div class="price" style="font-size:20px">${fmt(s.price)} <span class="small muted">${esc(s.currency || "")}</span> <span class="${cls(s.chg1d)} small">${pct(s.chg1d)}</span></div>
+      ${s.price_eur != null && s.currency !== "EUR" ? `<div class="small muted">≈ ${fmt(s.price_eur)} €</div>` : ""}</div>
+      <div style="text-align:right"><span class="badge b-${stateCls(s.state)}" style="font-size:14px">${esc(s.state)}</span>
+      ${s.mode === "buy" ? `<div style="margin-top:4px"><b>${eur(s.amount)}</b> / month</div><div class="small muted">base ${eur(s.base_amount)} · plan set ${eur(s.plan_set_amount)}</div>` : `<div class="small muted">watch only</div>`}
       <div class="small muted">since ${esc(s.since || "–")}</div></div></div>
-    ${s.pending ? `<div class="banner ev" style="margin:10px 0 0">Pending change to <b>${esc(s.pending)}</b> (${s.pending_count}/${DATA.confirm_days} confirmations)</div>` : ""}
-    <ul class="reasons small">${s.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
-    ${s.trim ? `<div class="small" style="margin-top:6px;color:var(--trim)"><b>${esc(s.trim.label)}:</b> consider trimming ~${esc(s.trim.pct)}% of the position and pausing buys.</div>` : ""}
+    ${s.pending ? `<div class="banner ev" style="margin:10px 0 0">Pending change to <b>${esc(s.pending)}</b> (${s.pending_count}/${S.confirm_days})</div>` : ""}
+    <ul class="reasons small">${(s.reasons || []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+    ${s.trim ? `<div class="small" style="margin-top:6px;color:var(--trim)"><b>${esc(s.trim.label)}:</b> trim ~${esc(s.trim.pct)}% and pause buys.</div>` : ""}
     <div class="kv" style="margin-top:12px">
-      <div><span>vs 200-day</span><b>${pct(s.extension, 0)}</b></div>
-      <div><span>50-day avg</span><b>${fmt(s.sma50)}</b></div>
-      <div><span>200-day avg</span><b>${fmt(s.sma200)}</b></div>
-      <div><span>Forward P/E</span><b>${s.fwd_pe == null ? "–" : fmt(s.fwd_pe, 1)}</b></div>
+      <div><span>vs 200-day</span><b>${pct(s.extension, 0)}</b></div><div><span>50-day</span><b>${fmt(s.sma50)}</b></div>
+      <div><span>200-day</span><b>${fmt(s.sma200)}</b></div><div><span>Fwd P/E</span><b>${s.fwd_pe == null ? "–" : fmt(s.fwd_pe, 1)}</b></div>
+      ${pos ? `<div><span>Position</span><b>${eur(pos.value)}</b></div><div><span>P/L</span><b class="${cls(pos.unrealized)}">${pct(pos.unrealized_pct)}</b></div>` : ""}
     </div>
   </div>
   ${ch ? `<div class="card">
@@ -321,195 +376,381 @@ function renderDetail() {
     <div id="c-price" class="chart"></div>
     <div class="legend"><span><i style="background:var(--c-close)"></i>Close</span><span><i style="background:var(--c-50)"></i>50-day</span><span><i style="background:var(--c-200)"></i>200-day</span></div>
     <h2 style="margin-top:14px">MACD (12/26/9)</h2><div id="c-macd" class="chart"></div>
-    <div class="legend"><span><i style="background:var(--c-200)"></i>MACD</span><span><i style="background:var(--c-sig)"></i>Signal</span><span><i style="background:var(--pos)"></i>Histogram</span></div>
-  </div>` : `<div class="card muted">No price history yet.</div>`}
+  </div>` : `<div class="card muted">No price history.</div>`}
   <div class="grid two">
     <div class="card"><div class="row"><h2 class="grow">Score components</h2><span class="small muted">total ${sgn(s.score)}</span></div>
       ${comps.map(c => `<div class="comp"><div><div>${esc(c.label)}</div><div class="val">${esc(c.display)}</div></div>
         <div class="sc">${sgn(c.score)}<div class="small muted" style="font-weight:400">w ${c.weight}</div></div>${scoreBar(c.score)}</div>`).join("")}
     </div>
-    <div class="card"><h2>Stock score history</h2><div id="c-score" class="chart"></div>
-      <div class="legend"><span><i style="background:var(--normal)"></i>Score</span><span><i style="background:var(--fast)"></i>Strong</span><span><i style="background:var(--slow)"></i>Weak</span></div>
-      <h2 style="margin-top:16px">News (last ${CFG?.news?.lookback_days ?? 5} days)</h2>
-      <div class="news">${s.news.length ? `<ul>${s.news.map(n => `<li>
+    <div class="card"><h2>Score history</h2><div id="c-score" class="chart"></div>
+      <h2 style="margin-top:16px">News</h2>
+      <div class="news">${(s.news || []).length ? `<ul>${s.news.map(n => `<li>
         ${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">` : ""}${esc(n.title)}${n.url ? "</a>" : ""}
         <div class="small muted">${esc(n.publisher || "")} · ${n.age_days != null ? n.age_days.toFixed(1) + "d ago" : ""}
         ${n.major ? `<span class="chip ${n.tone === "negative" ? "neg" : n.tone === "positive" ? "pos" : ""}">${esc(n.tone)}: ${esc(n.keywords.join(", "))}</span>` : ""}</div></li>`).join("")}</ul>` : `<div class="small muted">No recent headlines.</div>`}</div>
     </div>
   </div>`;
   $("#back").onclick = () => show("overview");
-  el.querySelectorAll(".seg button").forEach(b => b.onclick = () => { range = +b.dataset.r; renderDetail(); });
+  $$(".seg button", el).forEach(b => b.onclick = () => { range = +b.dataset.r; renderDetail(); });
   if (ch) {
     const k = Math.max(0, ch.dates.length - range), sl = a => a.slice(k);
-    chart($("#c-price"), { dates: sl(ch.dates), series: [
-      { values: sl(ch.sma200), color: "var(--c-200)", label: "200d" }, { values: sl(ch.sma50), color: "var(--c-50)", label: "50d" },
-      { values: sl(ch.close), color: "var(--c-close)", label: "close", width: 1.8 }], height: 220 });
-    chart($("#c-macd"), { dates: sl(ch.dates), bars: sl(ch.hist), series: [
-      { values: sl(ch.macd), color: "var(--c-200)", label: "MACD" }, { values: sl(ch.signal), color: "var(--c-sig)", label: "signal" }], height: 120, fmtY: v => fmt(v, 2) });
+    chart($("#c-price"), { dates: sl(ch.dates), series: [{ values: sl(ch.sma200), color: "var(--c-200)", label: "200d" }, { values: sl(ch.sma50), color: "var(--c-50)", label: "50d" }, { values: sl(ch.close), color: "var(--c-close)", label: "close", width: 1.8 }], height: 220 });
+    chart($("#c-macd"), { dates: sl(ch.dates), bars: sl(ch.hist), series: [{ values: sl(ch.macd), color: "var(--c-200)", label: "MACD" }, { values: sl(ch.signal), color: "var(--c-sig)", label: "signal" }], height: 110, fmtY: v => fmt(v, 2) });
   }
   const h = s.history || [];
-  if (h.length > 1) chart($("#c-score"), { dates: h.map(x => x.date), series: [{ values: h.map(x => x.score), color: "var(--normal)", label: "score" }], height: 120,
-    hlines: CFG ? [{ y: CFG.stock.strong_threshold, color: "var(--fast)" }, { y: CFG.stock.weak_threshold, color: "var(--slow)" }] : [], fmtY: v => sgn(v) });
-  else $("#c-score").innerHTML = `<div class="small muted">History builds up after a few daily runs.</div>`;
+  if (h.length > 1) chart($("#c-score"), { dates: h.map(x => x.date), series: [{ values: h.map(x => x.score), color: "var(--normal)", label: "score" }], height: 110,
+    hlines: D.settings ? [{ y: D.settings.stock.strong_threshold, color: "var(--fast)" }, { y: D.settings.stock.weak_threshold, color: "var(--slow)" }] : [], fmtY: v => sgn(v) });
+  else $("#c-score").innerHTML = `<div class="small muted">History builds up after a few runs.</div>`;
 }
 
-/* ------------------------------------------------------------------ settings editor */
+/* ================================================================== to do */
+const KIND = { plan_change: ["Plan change", "var(--normal)"], trim: ["Trim", "var(--trim)"], confirm: ["Confirm buys", "var(--fast)"],
+  alert: ["Price alert", "var(--slow)"], problem: ["Problem", "var(--neg)"], token: ["Token", "var(--neg)"] };
+function renderTodo() {
+  const el = $("#v-todo"), items = D.todo || [];
+  const open = items.filter(t => t.status === "open").sort((a, b) => (b.priority || 3) - (a.priority || 3) || (a.due || "9").localeCompare(b.due || "9"));
+  const closed = items.filter(t => t.status !== "open").sort((a, b) => (b.updated || "").localeCompare(a.updated || "")).slice(0, 20);
+  el.innerHTML = `
+  ${open.length ? "" : `<div class="card"><h2>Nothing to do ✓</h2><div class="small muted">You'll get a push when an action is required: plan-rate changes before your broker's cutoff, trims, buy confirmations, alerts and problems.</div></div>`}
+  ${open.map(t => `<div class="card todo" data-id="${esc(t.id)}">
+    <div class="row"><span class="kind" style="background:${KIND[t.kind]?.[1] || "var(--pause)"}">${esc(KIND[t.kind]?.[0] || t.kind)}</span><span class="grow"></span>${t.due ? `<span class="small muted">due ${esc(t.due)}</span>` : ""}</div>
+    <h2 style="margin:8px 0 4px">${esc(t.title)}</h2>
+    <div class="small muted">${esc(t.detail || "")}</div>
+    ${t.kind === "confirm" ? confirmTable(t) : ""}
+    ${t.kind === "trim" ? `<div class="grid two" style="margin-top:10px"><label class="small">Shares sold<input type="number" step="any" data-f="shares" value="${fmt(t.payload?.shares, 4).replace(/,/g, "")}"></label>
+       <label class="small">Proceeds (€, after fees)<input type="number" step="any" data-f="amount" value="${t.payload?.est_value ? Math.round(t.payload.est_value) : ""}"></label></div>` : ""}
+    <div class="btns">${todoButtons(t)}</div></div>`).join("")}
+  ${closed.length ? `<details class="card"><summary class="small muted">Recently closed (${closed.length})</summary>${closed.map(t => `<div class="small" style="padding:6px 0;border-top:1px solid var(--line)"><span class="chip">${esc(t.status)}</span> ${esc(t.title)} <span class="muted">· ${esc(t.updated || "")}</span></div>`).join("")}</details>` : ""}`;
+  $$(".todo", el).forEach(card => {
+    const t = items.find(x => x.id === card.dataset.id);
+    $$("[data-act]", card).forEach(b => b.onclick = () => todoAction(t, b.dataset.act, card));
+    $$("input[data-row]", card).forEach(i => i.oninput = () => recalcRow(card, +i.dataset.row));
+  });
+}
+function confirmTable(t) {
+  return `<table class="edit" style="margin-top:10px"><tr><th>Asset</th><th>€</th><th>Shares</th><th>€/sh</th></tr>
+  ${(t.payload?.transactions || []).map((r, i) => `<tr><td><b>${esc(r.symbol)}</b></td>
+    <td><input type="number" step="any" data-row="${i}" data-c="amount" value="${r.amount}"></td>
+    <td><input type="number" step="any" data-row="${i}" data-c="shares" value="${r.shares ?? ""}"></td>
+    <td class="small muted" data-px="${i}">${fmt(r.price_eur)}</td></tr>`).join("")}</table>`;
+}
+function recalcRow(card, i) {
+  const a = +$(`input[data-row="${i}"][data-c="amount"]`, card).value, s = +$(`input[data-row="${i}"][data-c="shares"]`, card).value;
+  $(`[data-px="${i}"]`, card).textContent = s ? fmt(a / s) : "–";
+}
+function todoButtons(t) {
+  const b = (act, label, sec) => `<button class="btn ${sec ? "sec" : ""}" data-act="${act}">${label}</button>`;
+  switch (t.kind) {
+    case "plan_change": return b("plan_done", `Done – set to ${eur(t.payload?.to)}`) + b("dismiss", "Ignore", 1);
+    case "confirm": return b("confirm", "Confirm buys") + b("dismiss", "Skip (not executed)", 1);
+    case "trim": return b("trim_done", "Record sale") + b("dismiss", "Not selling", 1);
+    default: return b("done", "Done") + b("dismiss", "Dismiss", 1);
+  }
+}
+async function todoAction(t, act, card) {
+  try {
+    $$("button", card).forEach(x => x.disabled = true);
+    if (act === "plan_done") {
+      D.settings = await updateJSON(P.settings, s => { const a = s.assets.find(x => x.symbol === t.payload.symbol); if (a) a.plan_set_amount = t.payload.to; }, `Plan ${t.payload.symbol} set to ${t.payload.to} €`);
+      DRAFT = structuredClone(D.settings);
+    }
+    if (act === "confirm") {
+      const rows = (t.payload?.transactions || []).map((r, i) => ({ ...r,
+        amount: +$(`input[data-row="${i}"][data-c="amount"]`, card).value, shares: +$(`input[data-row="${i}"][data-c="shares"]`, card).value }))
+        .filter(r => r.amount > 0 && r.shares > 0).map(r => ({ id: uid(), date: r.date, symbol: r.symbol, name: r.name, broker: r.broker, kind: "buy",
+          shares: r.shares, amount: r.amount, fees: 0, source: "plan", base_amount: r.base_amount }));
+      D.tx = await updateJSON(P.tx, tx => { tx.push(...rows); return tx; }, `Confirm ${rows.length} plan buys ${t.payload.date}`, []);
+    }
+    if (act === "trim_done") {
+      const shares = +$('input[data-f="shares"]', card).value, amount = +$('input[data-f="amount"]', card).value;
+      if (!(shares > 0 && amount > 0)) { toast("Enter shares and proceeds"); $$("button", card).forEach(x => x.disabled = false); return; }
+      D.tx = await updateJSON(P.tx, tx => { tx.push({ id: uid(), date: today(), symbol: t.payload.symbol, broker: t.payload.broker, kind: "sell", shares, amount, fees: 0, source: "manual", note: "trim" }); return tx; }, `Record trim ${t.payload.symbol}`, []);
+    }
+    const status = act === "dismiss" ? "dismissed" : "done";
+    D.todo = await updateJSON(P.todo, list => { const x = list.find(i => i.id === t.id); if (x) { x.status = status; x.updated = today(); x.resolution = act; } return list; }, `To do: ${status} – ${t.title}`.slice(0, 120), []);
+    updateBadge(); renderTodo(); toast(status === "done" ? "Done ✓" : "Dismissed");
+  } catch (e) { toast("Failed: " + e.message, 5000); $$("button", card).forEach(x => x.disabled = false); }
+}
+
+/* ================================================================== portfolio */
+function renderPortfolio() {
+  const el = $("#v-portfolio"), p = D.portfolio;
+  if (!p?.has_data) {
+    el.innerHTML = `<div class="card"><h2>No transactions yet</h2><div class="small muted">Import your history (CSV from rentablo or a broker) or add a transaction. From the first tracked savings run on, buys are added via the To do tab.</div>
+      <div class="btns"><button class="btn" id="imp">Import CSV</button><button class="btn sec" id="addtx">Add transaction</button></div></div><div id="txform"></div>`;
+    $("#imp").onclick = importFlow; $("#addtx").onclick = () => txForm(); return;
+  }
+  const t = p.totals, sh = p.shadows || {};
+  const pl = sh.plain_dca, bm = sh.benchmark;
+  el.innerHTML = `
+  <div class="kv big">
+    <div><span>Value</span><b>${eur(t.value)}</b></div>
+    <div><span>Invested (net)</span><b>${eur(t.invested_net)}</b></div>
+    <div><span>Total return</span><b class="${cls(t.total_return)}">${eur(t.total_return)}</b></div>
+    <div><span>Return p.a. (XIRR)</span><b class="${cls(t.xirr)}">${pct(t.xirr)}</b></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="row"><h2 class="grow">Value over time</h2><span class="small muted">since ${esc(t.first_date)}</span></div>
+    <div id="c-pf" class="chart"></div>
+    <div class="legend"><span><i style="background:var(--c-close)"></i>Your portfolio</span><span><i style="background:var(--pause)"></i>Net invested</span>
+      ${bm ? `<span><i style="background:var(--c-50)"></i>${esc(bm.name)}</span>` : ""}${pl ? `<span><i style="background:var(--trim)"></i>Plain DCA</span>` : ""}</div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h2>Did it beat the alternatives?</h2>
+      <div class="comp"><div><div>Your portfolio</div><div class="val">${eur(t.value)}</div></div><div class="sc">${pct(t.xirr)}<div class="small muted" style="font-weight:400">p.a.</div></div></div>
+      ${bm ? `<div class="comp"><div><div>Same money in ${esc(bm.name)}</div><div class="val">${eur(bm.value)} · you ${t.value - bm.value >= 0 ? "ahead" : "behind"} by ${eur(Math.abs(t.value - bm.value))}</div></div><div class="sc">${pct(bm.xirr)}<div class="small muted" style="font-weight:400">p.a.</div></div></div>` : ""}
+      ${pl ? `<div class="comp"><div><div>Plain DCA (no signals)</div><div class="val">${eur(pl.value)} · invested ${eur(pl.invested_diff)} ${pl.invested_diff >= 0 ? "more" : "less"}</div></div><div class="sc">${pct(pl.xirr)}<div class="small muted" style="font-weight:400">p.a.</div></div></div>`
+           : `<div class="small muted" style="margin-top:8px">Plain-DCA comparison starts with your first confirmed savings run.</div>`}
+    </div>
+    <div class="card"><h2>By broker</h2>${(p.brokers || []).map(b => `<div class="comp"><div><div>${esc(brokerName(b.broker))}</div><div class="val">cost ${eur(b.cost_basis)}</div></div><div class="sc">${eur(b.value)}<div class="small ${cls(b.unrealized)}" style="font-weight:400">${eur(b.unrealized)}</div></div></div>`).join("")}
+      ${p.unpriced?.length ? `<div class="small down" style="margin-top:8px">No price for: ${p.unpriced.map(esc).join(", ")} – add an ISIN mapping in Triggers.</div>` : ""}</div>
+  </div>
+  <div class="card"><h2>Positions</h2><div class="scroll"><table class="data"><tr><th>Asset</th><th>Value</th><th>P/L</th><th>p.a.</th><th>Shares</th></tr>
+    ${p.assets.filter(a => a.open).map(a => `<tr><td><b>${esc(a.symbol)}</b><div class="small muted">${esc(a.name || "")}</div></td><td>${eur(a.value)}</td>
+      <td class="${cls(a.unrealized)}">${eur(a.unrealized)}<div class="small">${pct(a.unrealized_pct)}</div></td><td class="${cls(a.xirr)}">${pct(a.xirr)}</td><td>${fmt(a.shares, 4)}</td></tr>`).join("")}</table></div>
+    ${p.assets.some(a => !a.open) ? `<details class="small muted" style="margin-top:8px"><summary>Closed positions</summary>${p.assets.filter(a => !a.open).map(a => `<div>${esc(a.symbol)} · realized ${eur(a.realized)}</div>`).join("")}</details>` : ""}
+  </div>
+  <div class="card"><div class="row"><h2 class="grow">Transactions</h2><button class="btn sec small" id="addtx">+ Add</button><button class="btn sec small" id="imp">Import CSV</button></div>
+    <div id="txform"></div>
+    <div class="scroll"><table class="data"><tr><th>Date</th><th>Asset</th><th>Type</th><th>€</th><th>Shares</th><th></th></tr>
+    ${[...(D.tx || [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, txShow).map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.symbol || x.isin || "?")}<div class="small muted">${esc(brokerName(x.broker))}</div></td>
+      <td>${esc(x.kind)}</td><td>${fmt(x.amount)}</td><td>${fmt(x.shares, 4)}</td><td><button class="btn sec small" data-deltx="${esc(x.id || "")}">✕</button></td></tr>`).join("")}</table></div>
+    ${(D.tx || []).length > txShow ? `<button class="btn sec small" id="more">Show more</button>` : ""}
+  </div>`;
+  const h = p.history;
+  chart($("#c-pf"), { dates: h.dates, series: [{ values: h.invested, color: "var(--pause)", label: "invested", dash: "4 3" },
+    ...(h.benchmark ? [{ values: h.benchmark, color: "var(--c-50)", label: bm?.name || "benchmark" }] : []),
+    ...(h.plain_dca ? [{ values: h.plain_dca, color: "var(--trim)", label: "plain DCA" }] : []),
+    { values: h.value, color: "var(--c-close)", label: "portfolio", width: 2 }], height: 230, fmtY: v => fmt(v, 0) });
+  $("#addtx").onclick = () => txForm(); $("#imp").onclick = importFlow;
+  $("#more") && ($("#more").onclick = () => { txShow += 100; renderPortfolio(); });
+  $$("[data-deltx]", el).forEach(b => b.onclick = async () => {
+    if (!b.dataset.deltx) return toast("This entry has no id – edit transactions.json directly");
+    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Delete?"; return; }
+    try { D.tx = await updateJSON(P.tx, tx => tx.filter(x => x.id !== b.dataset.deltx), "Delete transaction", []); toast("Deleted – totals update after the next run"); renderPortfolio(); }
+    catch (e) { toast(e.message, 5000); }
+  });
+}
+function txForm() {
+  const el = $("#txform"), brokers = Object.keys(D.settings?.brokers || { scalable: 1 });
+  el.innerHTML = `<div class="card" style="background:var(--soft)"><div class="grid two">
+    <label class="small">Date<input type="date" id="tf-date" value="${today()}"></label>
+    <label class="small">Symbol (Yahoo) or ISIN<input type="text" id="tf-sym" placeholder="NVDA or US67066G1040" autocapitalize="characters"></label>
+    <label class="small">Type<select id="tf-kind"><option>buy</option><option>sell</option><option>dividend</option><option>fee</option></select></label>
+    <label class="small">Broker<select id="tf-broker">${brokers.map(b => `<option value="${esc(b)}">${esc(brokerName(b))}</option>`).join("")}</select></label>
+    <label class="small">Amount € (buys incl. fees)<input type="number" step="any" id="tf-amt"></label>
+    <label class="small">Shares<input type="number" step="any" id="tf-sh"></label></div>
+    <div class="btns"><button class="btn" id="tf-save">Save</button><button class="btn sec" id="tf-cancel">Cancel</button></div></div>`;
+  $("#tf-cancel").onclick = () => el.innerHTML = "";
+  $("#tf-save").onclick = async () => {
+    const v = $("#tf-sym").value.trim().toUpperCase(), isIsin = /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(v);
+    const tx = { id: uid(), date: $("#tf-date").value, symbol: isIsin ? "" : v, isin: isIsin ? v : null, broker: $("#tf-broker").value,
+      kind: $("#tf-kind").value, amount: +$("#tf-amt").value, shares: +$("#tf-sh").value || 0, fees: 0, source: "manual" };
+    if (!tx.date || !v || !(tx.amount > 0)) return toast("Date, symbol and amount are required");
+    try { D.tx = await updateJSON(P.tx, list => { list.push(tx); return list; }, `Add ${tx.kind} ${v}`, []); el.innerHTML = ""; toast("Saved – totals update after the next run (Connect → Run now)"); renderPortfolio(); }
+    catch (e) { toast(e.message, 5000); }
+  };
+}
+
+/* ---------- CSV import (rentablo / brokers): auto-detects German or English headers */
+const HEADS = {
+  date: ["datum", "date", "buchungsdatum", "valuta", "handelstag", "ausführungsdatum"],
+  isin: ["isin"], symbol: ["symbol", "ticker"], name: ["name", "wertpapier", "bezeichnung", "titel", "instrument"],
+  kind: ["typ", "type", "art", "transaktionsart", "buchungsart", "transaction"],
+  shares: ["stück", "stueck", "anzahl", "shares", "quantity", "menge", "nominale"],
+  amount: ["betrag", "amount", "gesamtbetrag", "wert", "summe", "total", "kurswert"],
+  fees: ["gebühren", "gebuehren", "fees", "fee", "provision", "kosten"],
+  broker: ["depot", "broker", "konto", "account"],
+};
+function parseCSV(text) {
+  const sep = (text.split("\n")[0].match(/;/g) || []).length >= (text.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(cur); cur = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; } else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+const deNum = s => { s = String(s ?? "").replace(/[€\s]/g, ""); if (!s) return NaN; if (/,\d{1,6}$/.test(s) || (s.includes(",") && s.includes(".") && s.lastIndexOf(",") > s.lastIndexOf("."))) s = s.replace(/\./g, "").replace(",", "."); else s = s.replace(/,/g, ""); return parseFloat(s); };
+const deDate = s => { s = String(s || "").trim(); let m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/); if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : null; };
+const kindOf = s => { s = String(s || "").toLowerCase(); if (/verkauf|sell|sale/.test(s)) return "sell"; if (/kauf|buy|sparplan|purchase|einbuchung/.test(s)) return "buy"; if (/dividend|ausschüttung|ertrag|zins/.test(s)) return "dividend"; if (/gebühr|fee|steuer|tax/.test(s)) return "fee"; return null; };
+function importFlow() {
+  const el = $("#txform") || $("#v-portfolio");
+  el.innerHTML = `<div class="card" style="background:var(--soft)"><h2>Import CSV</h2>
+    <div class="small muted">Export transactions from rentablo (or Scalable / Trade Republic / ING) and choose the file. Columns are detected automatically; duplicates are skipped.</div>
+    <input type="file" id="csvf" accept=".csv,text/csv" style="margin-top:10px">
+    <label class="small" style="display:block;margin-top:8px">Broker if the file has no broker column<select id="csvb">${Object.keys(D.settings?.brokers || {}).map(b => `<option value="${esc(b)}">${esc(brokerName(b))}</option>`).join("")}</select></label>
+    <div id="csvprev"></div></div>`;
+  $("#csvf").onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    let text = await f.text(); if (text.includes("�")) text = new TextDecoder("windows-1252").decode(await f.arrayBuffer());
+    const rows = parseCSV(text), head = rows[0].map(h => h.trim().toLowerCase());
+    const col = {}, used = new Set();
+    for (const pass of [0, 1]) for (const [k, names] of Object.entries(HEADS)) { if (col[k] != null) continue;
+      const i = head.findIndex((h, j) => !used.has(j) && names.some(n => pass ? h.startsWith(n + " ") || h.startsWith(n + "(") || h.startsWith(n + "_") : h === n)); if (i >= 0) { col[k] = i; used.add(i); } }
+    const bdef = $("#csvb").value, bkeys = Object.keys(D.settings?.brokers || {});
+    const guessBroker = s => { s = String(s || "").toLowerCase(); return bkeys.find(k => s.includes(k) || s.includes((D.settings.brokers[k].name || "").toLowerCase().split(" ")[0])) || bdef; };
+    const out = [], skipped = [];
+    rows.slice(1).forEach((r, n) => {
+      const g = k => col[k] != null ? r[col[k]] : "";
+      const date = deDate(g("date")), kind = kindOf(g("kind")) || (deNum(g("amount")) < 0 ? "buy" : null), amount = Math.abs(deNum(g("amount"))), shares = Math.abs(deNum(g("shares")));
+      const isin = (g("isin") || "").trim().toUpperCase() || null, symbol = (g("symbol") || "").trim().toUpperCase();
+      if (!date || !kind || !(amount > 0) || !(isin || symbol)) { skipped.push(n + 2); return; }
+      out.push({ date, isin, symbol: symbol || "", name: (g("name") || "").trim() || null, broker: col.broker != null ? guessBroker(g("broker")) : bdef,
+        kind, amount, shares: isNaN(shares) ? 0 : shares, fees: Math.abs(deNum(g("fees"))) || 0, source: "import" });
+    });
+    const key = x => [x.date, x.isin || x.symbol, x.kind, Math.round(x.amount * 100)].join("|");
+    const have = new Set((D.tx || []).map(key)), fresh = out.filter(x => !have.has(key(x)));
+    $("#csvprev").innerHTML = `<div class="small" style="margin-top:10px">Detected columns: ${Object.keys(col).map(esc).join(", ") || "none"}<br>
+      <b>${fresh.length}</b> new · ${out.length - fresh.length} duplicates · ${skipped.length} rows skipped${skipped.length ? ` (lines ${skipped.slice(0, 8).join(", ")}${skipped.length > 8 ? "…" : ""})` : ""}</div>
+      <div class="scroll"><table class="data">${fresh.slice(0, 8).map(x => `<tr><td>${x.date}</td><td>${esc(x.symbol || x.isin)}</td><td>${x.kind}</td><td>${fmt(x.amount)}</td><td>${fmt(x.shares, 4)}</td></tr>`).join("")}</table></div>
+      ${fresh.length ? `<div class="btns"><button class="btn" id="csvgo">Import ${fresh.length} transactions</button></div>` : ""}`;
+    $("#csvgo") && ($("#csvgo").onclick = async () => {
+      try { D.tx = await updateJSON(P.tx, list => { list.push(...fresh.map(x => ({ id: uid(), ...x }))); return list; }, `Import ${fresh.length} transactions`, []);
+        toast("Imported – run the engine (Connect → Run now) to update the portfolio"); renderPortfolio(); } catch (e) { toast(e.message, 5000); }
+    });
+  };
+}
+
+/* ================================================================== settings */
+const TYPES = ["stock", "etf", "index", "crypto", "commodity", "fx"];
 const SCHEMA = [
-  { t: "Savings plan", f: [
-    ["base_amount", "Base amount per stock", "€ per month at Normal speed", 1],
-    ["speeds.Slow", "Slow multiplier", "e.g. 0.5 → half the base amount", .1],
-    ["speeds.Normal", "Normal multiplier", "", .1],
-    ["speeds.Fast", "Fast multiplier", "e.g. 2 → double the base amount", .1],
-    ["hysteresis.confirm_days", "Confirmation runs", "A new state must repeat this many daily runs before it counts", 1],
-    ["notifications.summary_day", "Summary day", "Day of month for the plan summary push", 1],
-    ["benchmark", "Benchmark", "Used for relative strength", "text"]] },
-  { t: "Market regime · weights", sum: "market.weights", f: [
-    ["market.weights.vix_term", "VIX term structure", "", .05], ["market.weights.breadth", "Market breadth", "", .05], ["market.weights.credit", "Credit spreads", "", .05]] },
-  { t: "Market regime · thresholds", f: [
-    ["market.fast_threshold", "Fast above", "Composite market score", .05], ["market.slow_threshold", "Slow below", "", .05],
-    ["market.vix_panic", "VIX/VIX3M panic ≥", "Backwardation", .01], ["market.vix_elevated", "VIX/VIX3M elevated ≥", "", .01], ["market.vix_complacent", "VIX/VIX3M complacent ≤", "", .01],
-    ["market.breadth_washout", "Breadth washed out ≤ (%)", "", 1], ["market.breadth_weak", "Breadth weak ≤ (%)", "", 1], ["market.breadth_hot", "Breadth overheated ≥ (%)", "", 1],
-    ["market.credit_widening_pp", "Spread widening ≥ (pp / 4 wks)", "Caution signal", .05], ["market.credit_high_level", "Spread high ≥ (%)", "Opportunity if easing", .1], ["market.credit_tight_level", "Spread tight ≤ (%)", "", .1]] },
-  { t: "Stock score · weights", sum: "stock.weights", f: [
-    ["stock.weights.trend", "Trend (200-day)", "", .05], ["stock.weights.momentum", "12-1 momentum", "", .05], ["stock.weights.rel_strength", "Relative strength", "", .05],
-    ["stock.weights.revisions", "EPS revisions", "", .05], ["stock.weights.earnings_drift", "Earnings surprise drift", "", .05], ["stock.weights.insider", "Insider buying", "", .05],
-    ["stock.weights.macd", "MACD", "Reference only by default", .05]] },
-  { t: "Stock score · thresholds", f: [
-    ["stock.strong_threshold", "Strong ≥ (one step faster)", "", .05], ["stock.weak_threshold", "Weak ≤ (one step slower)", "", .05],
-    ["stock.min_coverage", "Min. data coverage", "Below this the stock follows the market only", .05],
-    ["stock.drift_window_days", "Earnings drift window (days)", "", 1], ["stock.insider_lookback_days", "Insider lookback (days)", "", 1],
-    ["news.lookback_days", "News lookback (days)", "", 1], ["news.block_days", "Negative news blocks Fast for (days)", "", 1]] },
+  { t: "Speeds", f: [["speeds.Slow", "Slow multiplier", "", .1], ["speeds.Normal", "Normal multiplier", "", .1], ["speeds.Fast", "Fast multiplier", "", .1],
+    ["hysteresis.confirm_days", "Confirmation runs", "A new state must repeat this many runs", 1], ["base_amount", "Default amount for new assets (€)", "", 1]] },
+  { t: "Market regime · weights", sum: "market.weights", f: [["market.weights.vix_term", "VIX term structure", "", .05], ["market.weights.breadth", "Market breadth", "", .05], ["market.weights.credit", "Credit spreads", "", .05]] },
+  { t: "Market regime · thresholds", f: [["market.fast_threshold", "Fast above", "", .05], ["market.slow_threshold", "Slow below", "", .05],
+    ["market.vix_panic", "VIX/VIX3M panic ≥", "", .01], ["market.vix_elevated", "VIX/VIX3M elevated ≥", "", .01], ["market.vix_complacent", "VIX/VIX3M complacent ≤", "", .01],
+    ["market.breadth_washout", "Breadth washed out ≤ %", "", 1], ["market.breadth_weak", "Breadth weak ≤ %", "", 1], ["market.breadth_hot", "Breadth overheated ≥ %", "", 1],
+    ["market.credit_widening_pp", "Spread widening ≥ pp/4 wks", "", .05], ["market.credit_high_level", "Spread high ≥ %", "", .1], ["market.credit_tight_level", "Spread tight ≤ %", "", .1]] },
+  { t: "Asset score · weights", sum: "stock.weights", f: [["stock.weights.trend", "Trend (200-day)", "", .05], ["stock.weights.momentum", "12-1 momentum", "", .05], ["stock.weights.rel_strength", "Relative strength", "", .05],
+    ["stock.weights.revisions", "EPS revisions", "stocks only", .05], ["stock.weights.earnings_drift", "Earnings drift", "stocks only", .05], ["stock.weights.insider", "Insider buying", "stocks only", .05], ["stock.weights.macd", "MACD", "", .05]] },
+  { t: "Asset score · thresholds", f: [["stock.strong_threshold", "Strong ≥ (one step faster)", "", .05], ["stock.weak_threshold", "Weak ≤ (one step slower)", "", .05],
+    ["stock.min_coverage", "Min. data coverage", "", .05], ["news.lookback_days", "News lookback (days)", "", 1], ["news.block_days", "Negative news blocks Fast (days)", "", 1]] },
+  { t: "Notifications", f: [["notifications.summary_day", "Plan summary day of month", "", 1], ["notifications.problem_after_runs", "Report a missing signal after N runs", "", 1]] },
 ];
 const getP = (o, p) => p.split(".").reduce((a, k) => a?.[k], o);
 const setP = (o, p, v) => { const ks = p.split("."), last = ks.pop(); ks.reduce((a, k) => a[k] ??= {}, o)[last] = v; };
-
+function addAssetFlow() { show("settings"); setTimeout(() => { DRAFT.assets.push({ symbol: "", name: "", type: "stock", broker: "scalable", mode: "buy", amount: DRAFT.base_amount || 50, plan_set_amount: 0, benchmark: null, pe_high: null, alerts: { above: null, below: null } }); renderSettings(); const ins = $$('[data-a$=".symbol"]'); ins[ins.length - 1]?.focus(); }, 50); }
 function renderSettings() {
   const el = $("#v-settings");
   if (!DRAFT) { el.innerHTML = `<div class="card muted">No settings loaded.</div>`; return; }
-  const dirty = JSON.stringify(DRAFT) !== JSON.stringify(CFG);
+  const dirty = JSON.stringify(DRAFT) !== JSON.stringify(D.settings), bk = Object.keys(DRAFT.brokers);
   el.innerHTML = `
-  <div class="card"><div class="row"><h2 class="grow">Trigger settings</h2>${dirty ? `<span class="chip neg">unsaved</span>` : ""}</div>
-    <div class="small muted">Changes apply from the next daily run (or press <b>Run now</b> under Connect).</div>
-    <div class="btns">
-      <button class="btn" id="save">${connected() ? "Save to GitHub" : "Download settings.json"}</button>
-      <button class="btn sec" id="reset">Discard changes</button>
-    </div></div>
-  <div class="card"><h2>Stocks</h2>
-    <table class="edit"><tr><th>Ticker</th><th>Name</th><th>P/E trim ≥</th><th></th></tr>
-    ${DRAFT.tickers.map((t, i) => `<tr><td><input type="text" data-tk="${i}.symbol" value="${esc(t.symbol)}"></td><td><input type="text" data-tk="${i}.name" value="${esc(t.name || "")}"></td>
-      <td><input type="number" data-tk="${i}.pe_high" value="${t.pe_high ?? ""}" placeholder="off"></td><td><button class="btn sec small" data-del="${i}">✕</button></td></tr>`).join("")}
-    </table><div class="btns"><button class="btn sec small" id="addtk">+ Add stock</button></div></div>
+  <div class="card sticky"><div class="row"><h2 class="grow">Triggers & settings</h2>${dirty ? `<span class="chip neg">unsaved</span>` : ""}</div>
+    <div class="btns"><button class="btn" id="save">${connected() ? "Save" : "Download settings.json"}</button><button class="btn sec" id="saverun" ${connected() ? "" : "disabled"}>Save & run now</button><button class="btn sec" id="reset">Discard</button></div></div>
+  <div class="card"><h2>Assets</h2><div class="small muted">Any Yahoo symbol: NVDA, SAP.DE, EUNL.DE, ^GSPC, BTC-USD, GC=F. Amount = € per month at Normal speed. “Plan set” = what your broker plan currently executes.</div>
+    ${DRAFT.assets.map((a, i) => `<div class="asset-row">
+      <div class="grid four">
+        <label class="small">Symbol<input type="text" data-a="${i}.symbol" value="${esc(a.symbol)}" autocapitalize="characters"></label>
+        <label class="small">Name<input type="text" data-a="${i}.name" value="${esc(a.name || "")}"></label>
+        <label class="small">Type<select data-a="${i}.type">${TYPES.map(t => `<option ${a.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+        <label class="small">Broker<select data-a="${i}.broker">${bk.map(b => `<option value="${esc(b)}" ${a.broker === b ? "selected" : ""}>${esc(DRAFT.brokers[b].name)}</option>`).join("")}</select></label>
+        <label class="small">Mode<select data-a="${i}.mode"><option value="buy" ${a.mode === "buy" ? "selected" : ""}>buy (savings plan)</option><option value="watch" ${a.mode === "watch" ? "selected" : ""}>watch only</option></select></label>
+        <label class="small">Amount €<input type="number" step="1" data-a="${i}.amount" value="${a.amount ?? ""}"></label>
+        <label class="small">Plan set €<input type="number" step="1" data-a="${i}.plan_set_amount" value="${a.plan_set_amount ?? ""}"></label>
+        <label class="small">Benchmark<input type="text" data-a="${i}.benchmark" value="${esc(a.benchmark || "")}" placeholder="auto"></label>
+        <label class="small">Trim if fwd P/E ≥<input type="number" data-a="${i}.pe_high" value="${a.pe_high ?? ""}" placeholder="off"></label>
+        <label class="small">Alert above<input type="number" step="any" data-a="${i}.alerts.above" value="${a.alerts?.above ?? ""}" placeholder="off"></label>
+        <label class="small">Alert below<input type="number" step="any" data-a="${i}.alerts.below" value="${a.alerts?.below ?? ""}" placeholder="off"></label>
+        <div style="display:flex;align-items:end"><button class="btn sec small" data-del="${i}">Remove</button></div>
+      </div></div>`).join("")}
+    <div class="btns"><button class="btn sec small" id="adda">+ Add asset</button></div></div>
+  <div class="card"><h2>Brokers</h2><table class="edit"><tr><th>Broker</th><th>Plan executes on day</th><th>Remind days before</th></tr>
+    ${bk.map(b => `<tr><td>${esc(DRAFT.brokers[b].name)}</td><td><input type="number" min="1" max="28" data-p="brokers.${b}.execution_day" value="${DRAFT.brokers[b].execution_day}"></td><td><input type="number" min="0" max="14" data-p="brokers.${b}.lead_days" value="${DRAFT.brokers[b].lead_days}"></td></tr>`).join("")}</table></div>
   ${SCHEMA.map(sec => `<div class="card"><h2>${sec.t}</h2>${sec.f.map(([p, l, h, st]) => `
-    <label class="f"><span>${l}${h ? `<small>${h}</small>` : ""}</span>
-    ${st === "text" ? `<input type="text" data-p="${p}" value="${esc(getP(DRAFT, p) ?? "")}">` : `<input type="number" step="${st}" data-p="${p}" value="${getP(DRAFT, p) ?? ""}">`}</label>`).join("")}
+    <label class="f"><span>${l}${h ? `<small>${h}</small>` : ""}</span><input type="number" step="${st}" data-p="${p}" value="${getP(DRAFT, p) ?? ""}"></label>`).join("")}
     ${sec.sum ? `<div class="sum" data-sum="${sec.sum}"></div>` : ""}</div>`).join("")}
-  <div class="card"><h2>Trim ladder</h2><div class="small muted">Trigger when the price is this far above its 200-day average. Buying pauses while a trim state is active.</div>
-    <table class="edit"><tr><th>Above 200-day</th><th>Label</th><th>Trim %</th><th></th></tr>
-    ${DRAFT.trim.ladder.map((r, i) => `<tr><td><input type="number" step="5" data-tr="${i}.extension" value="${Math.round(r.extension * 100)}"></td>
-      <td><input type="text" data-tr="${i}.label" value="${esc(r.label)}"></td><td><input type="number" step="1" data-tr="${i}.pct" value="${r.pct}"></td>
-      <td><button class="btn sec small" data-trdel="${i}">✕</button></td></tr>`).join("")}</table>
-    <div class="btns"><button class="btn sec small" id="addtr">+ Add step</button></div></div>
+  <div class="card"><h2>Trim ladder</h2><div class="small muted">Price this far above its 200-day average → trim (only for assets you hold).</div>
+    <table class="edit"><tr><th>Above 200-day %</th><th>Label</th><th>Trim %</th><th></th></tr>
+    ${DRAFT.trim.ladder.map((r, i) => `<tr><td><input type="number" step="5" data-tr="${i}.extension" value="${Math.round(r.extension * 100)}"></td><td><input type="text" data-tr="${i}.label" value="${esc(r.label)}"></td><td><input type="number" data-tr="${i}.pct" value="${r.pct}"></td><td><button class="btn sec small" data-trdel="${i}">✕</button></td></tr>`).join("")}</table>
+    <div class="btns"><button class="btn sec small" id="addtr">+ Step</button></div></div>
+  <div class="card"><h2>Notifications & performance</h2>
+    <label class="f"><span>Push for every state change<small>Off = only when action is required</small></span><select data-p="notifications.notify_on_change" data-bool="1"><option value="false">Off</option><option value="true">On</option></select></label>
+    <label class="f"><span>Action pushes</span><select data-p="notifications.notify_actions" data-bool="1"><option value="true">On</option><option value="false">Off</option></select></label>
+    <label class="f"><span>Performance benchmark<small>Yahoo symbol</small></span><input type="text" data-p="performance.benchmark.symbol" value="${esc(DRAFT.performance.benchmark.symbol)}"></label>
+    <label class="f"><span>Benchmark name</span><input type="text" data-p="performance.benchmark.name" value="${esc(DRAFT.performance.benchmark.name)}"></label>
+    <label class="f"><span>Confirm plan buys from<small>first execution date tracked via To do</small></span><input type="date" data-p="performance.track_plan_from" value="${esc(DRAFT.performance.track_plan_from)}"></label>
+    <label class="f"><span>Breadth universe</span><select data-p="market.breadth_universe"><option value="sp500">S&P 500</option><option value="sectors">Sector ETFs</option></select></label></div>
+  <div class="card"><h2>ISIN → Yahoo symbol</h2><div class="small muted">Only needed when automatic lookup picks the wrong listing. One per line: <code>IE00B4L5Y983=EUNL.DE</code></div>
+    <textarea id="isinmap">${esc(Object.entries(DRAFT.isin_map || {}).map(([k, v]) => `${k}=${v}`).join("\n"))}</textarea></div>
   <div class="card"><h2>Major-news keywords</h2>
     <label class="small muted">Negative (blocks Fast)</label><textarea data-kw="negative_keywords">${esc(DRAFT.news.negative_keywords.join(", "))}</textarea>
-    <label class="small muted" style="display:block;margin-top:8px">Positive</label><textarea data-kw="positive_keywords">${esc(DRAFT.news.positive_keywords.join(", "))}</textarea></div>
-  <div class="card"><h2>Other</h2>
-    <label class="f"><span>Breadth universe<small>S&P 500 is precise but slower; sector ETFs are a quick proxy</small></span>
-      <select data-p="market.breadth_universe"><option value="sp500">S&P 500</option><option value="sectors">Sector ETFs</option></select></label>
-    <label class="f"><span>Push on state change</span><select data-p="notifications.notify_on_change" data-bool="1"><option value="true">On</option><option value="false">Off</option></select></label></div>`;
-
-  el.querySelector('[data-p="market.breadth_universe"]').value = DRAFT.market.breadth_universe;
-  el.querySelector('[data-p="notifications.notify_on_change"]').value = String(DRAFT.notifications.notify_on_change);
-  const sums = () => el.querySelectorAll("[data-sum]").forEach(d => {
-    const w = getP(DRAFT, d.dataset.sum), tot = Object.values(w).reduce((a, b) => a + (+b || 0), 0);
-    d.textContent = `Weights total ${tot.toFixed(2)} (scores are normalised, so the total doesn't have to be 1)`; d.classList.toggle("bad", tot <= 0);
-  }); sums();
-  el.querySelectorAll("[data-p]").forEach(i => i.onchange = () => {
-    let v = i.value; if (i.type === "number") v = v === "" ? null : +v; if (i.dataset.bool) v = v === "true";
-    setP(DRAFT, i.dataset.p, v); sums(); markDirty();
+    <label class="small muted" style="display:block;margin-top:8px">Positive</label><textarea data-kw="positive_keywords">${esc(DRAFT.news.positive_keywords.join(", "))}</textarea></div>`;
+  $$("select[data-p]", el).forEach(s => s.value = String(getP(DRAFT, s.dataset.p)));
+  const sums = () => $$("[data-sum]", el).forEach(d => { const tot = Object.values(getP(DRAFT, d.dataset.sum)).reduce((a, b) => a + (+b || 0), 0); d.textContent = `Weights total ${tot.toFixed(2)} (normalised, needn't be 1)`; d.classList.toggle("bad", tot <= 0); });
+  sums();
+  const dirtyMark = () => { if (!$(".sticky .chip.neg")) $(".sticky h2").insertAdjacentHTML("afterend", `<span class="chip neg">unsaved</span>`); };
+  $$("[data-p]", el).forEach(i => i.onchange = () => { let v = i.value; if (i.type === "number") v = v === "" ? null : +v; if (i.dataset.bool) v = v === "true"; setP(DRAFT, i.dataset.p, v); sums(); dirtyMark(); });
+  $$("[data-a]", el).forEach(i => i.onchange = () => {
+    const [ix, ...rest] = i.dataset.a.split("."), key = rest.join("."); let v = i.value.trim();
+    if (i.type === "number") v = v === "" ? null : +v; if (key === "symbol") v = v.toUpperCase(); if (key === "benchmark" && !v) v = null;
+    setP(DRAFT.assets[+ix], key, v); dirtyMark();
   });
-  el.querySelectorAll("[data-tk]").forEach(i => i.onchange = () => {
-    const [ix, k] = i.dataset.tk.split("."); let v = i.value.trim();
-    if (k === "symbol") v = v.toUpperCase(); if (k === "pe_high") v = v === "" ? null : +v;
-    DRAFT.tickers[+ix][k] = v; markDirty();
-  });
-  el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { DRAFT.tickers.splice(+b.dataset.del, 1); renderSettings(); });
-  $("#addtk").onclick = () => { DRAFT.tickers.push({ symbol: "", name: "", pe_high: null }); renderSettings(); };
-  el.querySelectorAll("[data-tr]").forEach(i => i.onchange = () => {
-    const [ix, k] = i.dataset.tr.split("."); let v = i.value; if (k === "extension") v = (+v) / 100; if (k === "pct") v = +v;
-    DRAFT.trim.ladder[+ix][k] = v; markDirty();
-  });
-  el.querySelectorAll("[data-trdel]").forEach(b => b.onclick = () => { DRAFT.trim.ladder.splice(+b.dataset.trdel, 1); renderSettings(); });
-  $("#addtr").onclick = () => { DRAFT.trim.ladder.push({ extension: 1.0, label: `Trim ${DRAFT.trim.ladder.length + 1}`, pct: 20 }); renderSettings(); };
-  el.querySelectorAll("[data-kw]").forEach(t => t.onchange = () => { DRAFT.news[t.dataset.kw] = t.value.split(",").map(s => s.trim()).filter(Boolean); markDirty(); });
-  $("#reset").onclick = () => { DRAFT = structuredClone(CFG); renderSettings(); };
-  $("#save").onclick = saveSettings;
+  $$("[data-del]", el).forEach(b => b.onclick = () => { DRAFT.assets.splice(+b.dataset.del, 1); renderSettings(); });
+  $("#adda").onclick = () => { DRAFT.assets.push({ symbol: "", name: "", type: "stock", broker: "scalable", mode: "buy", amount: DRAFT.base_amount || 50, plan_set_amount: 0, benchmark: null, pe_high: null, alerts: { above: null, below: null } }); renderSettings(); };
+  $$("[data-tr]", el).forEach(i => i.onchange = () => { const [ix, k] = i.dataset.tr.split("."); let v = i.value; if (k === "extension") v = +v / 100; if (k === "pct") v = +v; DRAFT.trim.ladder[+ix][k] = v; dirtyMark(); });
+  $$("[data-trdel]", el).forEach(b => b.onclick = () => { DRAFT.trim.ladder.splice(+b.dataset.trdel, 1); renderSettings(); });
+  $("#addtr").onclick = () => { DRAFT.trim.ladder.push({ extension: 1, label: `Trim ${DRAFT.trim.ladder.length + 1}`, pct: 20 }); renderSettings(); };
+  $$("[data-kw]", el).forEach(t => t.onchange = () => { DRAFT.news[t.dataset.kw] = t.value.split(",").map(s => s.trim()).filter(Boolean); dirtyMark(); });
+  $("#isinmap").onchange = e => { const m = {}; e.target.value.split("\n").forEach(l => { const [k, v] = l.split("=").map(x => x && x.trim()); if (k && v) m[k.toUpperCase()] = v.toUpperCase(); }); DRAFT.isin_map = m; dirtyMark(); };
+  $("#reset").onclick = () => { DRAFT = structuredClone(D.settings); renderSettings(); };
+  $("#save").onclick = () => saveSettings(false); $("#saverun").onclick = () => saveSettings(true);
 }
-function markDirty() { const h = $("#v-settings h2"); if (h && !$("#v-settings .chip.neg")) h.insertAdjacentHTML("afterend", `<span class="chip neg">unsaved</span>`); }
 function validate(c) {
-  const errs = [];
-  if (!c.tickers.length) errs.push("Add at least one stock.");
-  c.tickers.forEach(t => { if (!/^[A-Z0-9.\-^=]{1,12}$/.test(t.symbol || "")) errs.push(`Invalid ticker "${t.symbol}".`); });
-  if (!(c.base_amount >= 0)) errs.push("Base amount must be ≥ 0.");
-  if (c.market.slow_threshold >= c.market.fast_threshold) errs.push("Market: Slow threshold must be below Fast threshold.");
-  if (c.stock.weak_threshold >= c.stock.strong_threshold) errs.push("Stock: Weak threshold must be below Strong threshold.");
-  if (!(c.hysteresis.confirm_days >= 1)) errs.push("Confirmation runs must be ≥ 1.");
+  const errs = [], seen = new Set();
+  c.assets.forEach(a => { if (!/^[A-Z0-9.\-^=]{1,15}$/.test(a.symbol || "")) errs.push(`Invalid symbol "${a.symbol}".`); if (seen.has(a.symbol)) errs.push(`${a.symbol} is listed twice.`); seen.add(a.symbol); if (a.mode === "buy" && !(a.amount >= 0)) errs.push(`${a.symbol}: amount missing.`); });
+  if (c.market.slow_threshold >= c.market.fast_threshold) errs.push("Market: Slow threshold must be below Fast.");
+  if (c.stock.weak_threshold >= c.stock.strong_threshold) errs.push("Asset score: Weak must be below Strong.");
   return errs;
 }
-async function saveSettings() {
-  const errs = validate(DRAFT); if (errs.length) { toast(errs[0], 4000); return; }
-  const text = JSON.stringify(DRAFT, null, 2) + "\n";
-  if (!connected()) {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-    a.download = "settings.json"; a.click(); toast("Downloaded – replace docs/data/settings.json in your repo"); return;
-  }
+async function saveSettings(run) {
+  const errs = validate(DRAFT); if (errs.length) return toast(errs[0], 4000);
+  if (!connected()) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(DRAFT, null, 2)], { type: "application/json" })); a.download = "settings.json"; a.click(); return; }
   try {
-    toast("Saving…");
-    const meta = await (await gh(`/contents/${SETTINGS}?ref=${encodeURIComponent(conn.branch)}`)).json();
-    await gh(`/contents/${SETTINGS}`, { method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "Update DCA trigger settings", content: b64(text), sha: meta.sha, branch: conn.branch }) });
-    CFG = structuredClone(DRAFT); LS.set("dca.cache", { DATA, CFG }); renderSettings(); toast("Saved ✓ – applies from the next run");
+    toast("Saving…"); const draft = structuredClone(DRAFT);
+    D.settings = await updateJSON(P.settings, cur => { draft.notifications.token_expires = cur.notifications?.token_expires ?? draft.notifications.token_expires; return draft; }, "Update DCA settings");
+    DRAFT = structuredClone(D.settings); renderSettings(); toast("Saved ✓");
+    if (run) await dispatch(false);
   } catch (e) { toast("Save failed: " + e.message, 5000); }
 }
 
-/* ------------------------------------------------------------------ connect */
+/* ================================================================== connect */
+async function dispatch(summary) {
+  try { await gh(`/actions/workflows/signals.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: conn.branch, inputs: { summary: summary ? "true" : "false" } }) }); toast("Run started – results in ~3 min, then press ↻"); }
+  catch (e) { toast("Failed: " + e.message, 5000); }
+}
 function renderConnect() {
-  const el = $("#v-connect");
+  const el = $("#v-connect"), S = D.signals, exp = D.settings?.notifications?.token_expires || tokenExp;
   el.innerHTML = `
   <div class="card"><h2>GitHub connection</h2>
-    <div class="small muted">Needed for private repos, saving settings and “Run now”. The token is stored only in this browser on this device.</div>
-    <label class="f"><span>Owner<small>your GitHub user name</small></span><input type="text" id="c-owner" value="${esc(conn.owner)}" autocapitalize="off"></label>
+    <div class="small muted">Your data repo (private). The token stays in this browser only.</div>
+    <label class="f"><span>Owner</span><input type="text" id="c-owner" value="${esc(conn.owner)}" autocapitalize="off"></label>
     <label class="f"><span>Repository</span><input type="text" id="c-repo" value="${esc(conn.repo)}" autocapitalize="off"></label>
     <label class="f"><span>Branch</span><input type="text" id="c-branch" value="${esc(conn.branch || "main")}" autocapitalize="off"></label>
-    <label class="f"><span>Token<small>fine-grained, this repo only: Contents R/W, Actions R/W</small></span><input type="password" id="c-token" value="${esc(conn.token)}" autocomplete="off"></label>
-    <div class="btns"><button class="btn" id="c-save">Save & reload</button><button class="btn sec" id="c-clear">Disconnect</button></div>
-  </div>
-  <div class="card"><h2>Actions</h2>
-    <div class="small muted">Triggers the GitHub workflow. Results appear after ~2–5 minutes; press ↻ to reload.</div>
-    <div class="btns"><button class="btn" id="run" ${connected() ? "" : "disabled"}>Run now</button>
-    <button class="btn sec" id="run-sum" ${connected() ? "" : "disabled"}>Run + send summary push</button></div>
-  </div>
-  <div class="card small"><h2>Status</h2>
-    <div>Data source: <b>${usingDemo ? "demo data" : connected() ? `GitHub API (${esc(conn.owner)}/${esc(conn.repo)})` : "same site (GitHub Pages)"}</b></div>
-    <div>Last run: <b>${DATA ? esc(DATA.generated_at) : "–"}</b></div></div>`;
-  $("#c-save").onclick = () => {
-    conn = { owner: $("#c-owner").value.trim(), repo: $("#c-repo").value.trim(), branch: $("#c-branch").value.trim() || "main", token: $("#c-token").value.trim() };
-    LS.set("dca.conn", conn); toast("Saved"); load();
-  };
-  $("#c-clear").onclick = () => { conn = { owner: "", repo: "", branch: "main", token: "" }; LS.set("dca.conn", conn); renderConnect(); load(); };
-  const dispatch = async summary => {
-    try { await gh(`/actions/workflows/signals.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: conn.branch, inputs: { summary: summary ? "true" : "false" } }) }); toast("Workflow started ✓"); }
-    catch (e) { toast("Failed: " + e.message, 5000); }
-  };
+    <label class="f"><span>Token<small>fine-grained, repo ${esc(conn.repo || "dca-signals")} only: Contents + Actions read/write</small></span><input type="password" id="c-token" value="${esc(conn.token)}" autocomplete="off"></label>
+    ${exp ? `<div class="small ${((new Date(exp) - new Date()) / 864e5) < 14 ? "down" : "muted"}">Token expires ${esc(exp)}</div>` : ""}
+    <div class="btns"><button class="btn" id="c-save">Save & reload</button><button class="btn sec" id="c-clear">Disconnect</button></div></div>
+  <div class="card"><h2>Run</h2><div class="small muted">Runs automatically Mon–Fri 22:30. Manual runs take ~3 minutes.</div>
+    <div class="btns"><button class="btn" id="run" ${connected() ? "" : "disabled"}>Run now</button><button class="btn sec" id="run-sum" ${connected() ? "" : "disabled"}>Run + summary push</button></div></div>
+  <div class="card small"><h2>Version</h2>
+    <div>Dashboard <b>${esc(DASH_VERSION)}</b> · Engine <b>${esc(S?.engine_version || "–")}</b> · data from <b>${usingDemo ? "demo" : connected() ? esc(conn.owner + "/" + conn.repo) : "this site"}</b></div>
+    ${(S?.changelog || []).map(c => `<div style="margin-top:10px"><b>${esc(c.version)}</b> <span class="muted">${esc(c.date)}</span><ul class="reasons">${c.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+  $("#c-save").onclick = () => { conn = { owner: $("#c-owner").value.trim(), repo: $("#c-repo").value.trim(), branch: $("#c-branch").value.trim() || "main", token: $("#c-token").value.trim() }; LS.set("dca.conn2", conn); toast("Saved"); load(); };
+  $("#c-clear").onclick = () => { conn = { owner: "", repo: "", branch: "main", token: "" }; LS.set("dca.conn2", conn); load(); };
   $("#run").onclick = () => dispatch(false); $("#run-sum").onclick = () => dispatch(true);
 }
 
-/* ------------------------------------------------------------------ boot */
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+/* ================================================================== boot */
+$$("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
 $("#refresh").onclick = load;
-let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+window.addEventListener("hashchange", () => show(location.hash.slice(1) || "overview", false));
+let rt, lastW = innerWidth; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lastW) < 40 || $("#txform")?.innerHTML || view === "settings") return; lastW = innerWidth; render(); }, 200); });
 if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} }
-load();
+view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+load().then(() => show(view, false));
+
 </script>
 </body>
 </html>

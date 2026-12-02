@@ -67,7 +67,7 @@ nav svg{display:block;margin:0 auto 2px;width:22px;height:22px}
 h2{font-size:15px;margin:0 0 8px}
 h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 2px 8px}
 .chart{position:relative;width:100%}
-.chart svg{display:block;width:100%;overflow:visible}
+.chart svg{display:block;width:100%;overflow:visible;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .chart .tip{position:absolute;top:0;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;white-space:nowrap;box-shadow:var(--shadow);display:none}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
@@ -146,7 +146,7 @@ details summary{cursor:pointer}
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.1.1";
+const DASH_VERSION = "2.1.3";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -275,7 +275,19 @@ function chart(el, { dates, series = [], bars = null, height = 190, hlines = [],
     const left = X(i) / W * r.width; tip.style.left = (left > r.width / 2 ? left - tip.offsetWidth - 10 : left + 10) + "px";
   };
   const hide = () => { tip.style.display = "none"; xh.setAttribute("opacity", "0"); };
-  sv.addEventListener("pointermove", move); sv.addEventListener("pointerdown", move); sv.addEventListener("pointerleave", hide);
+  // Touch / pen: press and slide to move the line, release keeps it, the next tap clears it.
+  // Mouse: hover shows the line, click pins it, the next click clears it.
+  let pinned = false, dragging = false;
+  sv.addEventListener("pointerdown", ev => {
+    if (pinned) { pinned = false; hide(); return; }
+    dragging = true; try { sv.setPointerCapture(ev.pointerId); } catch (e) {}
+    move(ev);
+  });
+  sv.addEventListener("pointermove", ev => { if (dragging || (ev.pointerType === "mouse" && !pinned)) move(ev); });
+  const release = ev => { if (!dragging) return; dragging = false; pinned = true; try { sv.releasePointerCapture(ev.pointerId); } catch (e) {} };
+  sv.addEventListener("pointerup", release);
+  sv.addEventListener("pointercancel", release);
+  sv.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse" && !pinned && !dragging) hide(); });
 }
 
 function scoreBar(s) {

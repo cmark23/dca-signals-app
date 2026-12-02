@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>DCA Signals</title>
+<meta name="dca-repo" content="cmark23/dca-signals">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--ink:#14181f;--muted:#5d6675;--line:#e3e6eb;--soft:#eef0f3;
+  --fast:#12805c;--normal:#2563c9;--slow:#b26b00;--pause:#6b7280;--trim:#7c3aed;--neg:#c2362f;--pos:#12805c;
+  --c-close:#14181f;--c-50:#e08a00;--c-200:#2563c9;--c-sig:#c2362f;
+  --radius:14px;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1720;--card:#17212c;--ink:#e8edf3;--muted:#98a3b3;--line:#263241;--soft:#1e2a37;
+  --fast:#34c28a;--normal:#5b93f0;--slow:#e3a33b;--pause:#8b95a5;--trim:#a78bfa;--neg:#f0716a;--pos:#34c28a;
+  --c-close:#e8edf3;--c-50:#f0a83a;--c-200:#5b93f0;--c-sig:#f0716a;--shadow:none;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;flex:1;letter-spacing:-.01em}
+header .sub{font-size:12px;color:var(--muted);font-weight:400;display:block}
+.iconbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 10px;cursor:pointer}
+main{max-width:980px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:200px;border:0;background:none;padding:10px 0 12px;font-size:13px;color:var(--muted);cursor:pointer}
+nav button.on{color:var(--ink);font-weight:600}
+nav svg{display:block;margin:0 auto 2px;width:22px;height:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+.badge{display:inline-block;font-size:12.5px;font-weight:650;padding:3px 9px;border-radius:999px;color:#fff;white-space:nowrap}
+.b-Fast{background:var(--fast)}.b-Normal{background:var(--normal)}.b-Slow{background:var(--slow)}.b-Pause{background:var(--pause)}.b-Trim{background:var(--trim)}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.chip.neg{color:var(--neg)}.chip.pos{color:var(--pos)}
+.up{color:var(--pos)}.down{color:var(--neg)}
+.grid{display:grid;gap:12px}
+@media(min-width:760px){.grid.two{grid-template-columns:1fr 1fr}}
+.stock{cursor:pointer;transition:transform .08s}
+.stock:active{transform:scale(.99)}
+.sym{font-weight:700;font-size:17px}
+.price{font-variant-numeric:tabular-nums}
+.bar{position:relative;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.bar .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted);opacity:.5}
+.comp{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line)}
+.comp:first-of-type{border-top:0}
+.comp .val{font-size:13px;color:var(--muted)}
+.comp .sc{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.comp .bar{grid-column:1 / -1}
+.total{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.banner{border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.banner.demo{background:#fff4d6;color:#6b4a00}
+.banner.err{background:#fde4e2;color:#8a1f19}
+.banner.ev{background:var(--soft)}
+@media (prefers-color-scheme:dark){.banner.demo{background:#3a2f12;color:#f3d48a}.banner.err{background:#3d1c1a;color:#f7b4ae}}
+h2{font-size:15px;margin:0 0 8px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 2px 8px}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart .tip{position:absolute;top:0;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;white-space:nowrap;box-shadow:var(--shadow);display:none}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:none;padding:4px 10px;font-size:12.5px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--soft);color:var(--ink);font-weight:600}
+ul.reasons{margin:6px 0 0;padding-left:18px}ul.reasons li{margin:2px 0}
+.news a{color:inherit;text-decoration:none}
+.news li{list-style:none;padding:9px 0;border-top:1px solid var(--line)}
+.news ul{margin:0;padding:0}.news li:first-child{border-top:0}
+label.f{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+label.f:first-of-type{border-top:0}
+label.f small{display:block;color:var(--muted);font-size:12px}
+input[type=number],input[type=text],input[type=password],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+textarea{min-height:80px;resize:vertical}
+table.edit{width:100%;border-collapse:collapse;font-size:14px}
+table.edit td,table.edit th{padding:4px;text-align:left}
+table.edit th{font-size:12px;color:var(--muted);font-weight:500}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.sec{background:var(--soft);color:var(--ink)}
+.btn.small{padding:6px 10px;font-size:13px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sum{font-size:12px;color:var(--muted);margin-top:4px}
+.sum.bad{color:var(--neg)}
+.hidden{display:none!important}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.kv div{background:var(--soft);border-radius:10px;padding:8px 10px}
+.kv b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.kv span{font-size:12px;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:14px;z-index:9;display:none;max-width:90vw}
+</style>
+</head>
+<body>
+<header>
+  <h1>DCA Signals <span class="sub" id="asof">loading…</span></h1>
+  <button class="iconbtn" id="refresh" title="Reload data" aria-label="Reload data">↻</button>
+</header>
+
+<main>
+  <div id="banners"></div>
+  <section id="v-overview"></section>
+  <section id="v-detail" class="hidden"></section>
+  <section id="v-settings" class="hidden"></section>
+  <section id="v-connect" class="hidden"></section>
+  <p class="small muted" style="text-align:center;margin-top:24px">Decision support for your own savings plan, not investment advice.</p>
+</main>
+
+<nav>
+  <button data-v="overview" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Signals</button>
+  <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Triggers</button>
+  <button data-v="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>Connect</button>
+</nav>
+<div id="toast"></div>
+
+<!-- Filled only in the demo build. In your repo this stays empty. -->
+<script id="demo-data" type="application/json"></script>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ storage + state */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const SIGNALS = "docs/data/signals.json", SETTINGS = "docs/data/settings.json";
+const DEFAULT_REPO = (document.querySelector('meta[name="dca-repo"]')?.content || "").split("/");
+let conn = LS.get("dca.conn", { owner: DEFAULT_REPO[0] || "", repo: DEFAULT_REPO[1] || "", branch: "main", token: "" });
+let DATA = null, CFG = null, DRAFT = null, usingDemo = false, current = "overview", detailSym = null, range = 260;
+const DEMO = (() => { try { const t = document.getElementById("demo-data").textContent.trim(); return t ? JSON.parse(t) : null; } catch (e) { return null; } })();
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const connected = () => !!(conn.owner && conn.repo && conn.token);
+const stateCls = s => (s || "").startsWith("Trim") ? "Trim" : s;
+const fmt = (x, d = 2) => x == null ? "–" : Number(x).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x, d = 1) => x == null ? "–" : (x >= 0 ? "+" : "") + (x * 100).toFixed(d) + "%";
+const sgn = (x, d = 2) => x == null ? "n/a" : (x >= 0 ? "+" : "") + Number(x).toFixed(d);
+const money = x => (DATA?.currency === "EUR" || !DATA) ? `${Math.round(x)} €` : `${Math.round(x)} ${DATA.currency}`;
+function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); }
+
+/* ------------------------------------------------------------------ GitHub API */
+async function gh(path, opts = {}) {
+  const r = await fetch(`https://api.github.com/repos/${conn.owner}/${conn.repo}${path}`, {
+    ...opts, cache: "no-store",
+    headers: { Authorization: `Bearer ${conn.token}`, "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) }
+  });
+  if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  return r;
+}
+const b64 = s => { const b = new TextEncoder().encode(s); let o = ""; for (let i = 0; i < b.length; i++) o += String.fromCharCode(b[i]); return btoa(o); };
+
+async function loadJSON(path) {
+  if (connected()) {
+    const r = await gh(`/contents/${path}?ref=${encodeURIComponent(conn.branch || "main")}`, { headers: { Accept: "application/vnd.github.raw+json" } });
+    return r.json();
+  }
+  const r = await fetch(path.replace(/^docs\//, "") + "?t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  return r.json();
+}
+
+async function load() {
+  $("#asof").textContent = "loading…";
+  const banners = [];
+  usingDemo = false;
+  try {
+    [DATA, CFG] = await Promise.all([loadJSON(SIGNALS), loadJSON(SETTINGS)]);
+    LS.set("dca.cache", { DATA, CFG });
+  } catch (e) {
+    const cache = LS.get("dca.cache", null);
+    if (cache && !DEMO) { ({ DATA, CFG } = cache); banners.push(`<div class="banner err">Offline – showing last saved data. (${esc(e.message)})</div>`); }
+    else if (DEMO) { DATA = DEMO.signals; CFG = DEMO.settings; usingDemo = true; }
+    else { banners.push(`<div class="banner err">Could not load data: ${esc(e.message)}<br>Open <b>Connect</b> to link your GitHub repo.</div>`); }
+  }
+  if (usingDemo || DATA?.demo) banners.push(`<div class="banner demo"><b>Demo data.</b> Synthetic prices and news so you can explore the interface. Connect your repo to see live signals.</div>`);
+  if (DATA?.events_today?.length) banners.push(`<div class="banner ev"><b>Changed today:</b> ${DATA.events_today.map(e => `${esc(e.symbol)} ${esc(e.from)} → <b>${esc(e.to)}</b>`).join(" · ")}</div>`);
+  $("#banners").innerHTML = banners.join("");
+  DRAFT = CFG ? structuredClone(CFG) : null;
+  if (DATA) {
+    const t = new Date(DATA.generated_at);
+    $("#asof").textContent = `Market close ${DATA.market_date} · updated ${t.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+  } else $("#asof").textContent = "no data";
+  render();
+}
+
+/* ------------------------------------------------------------------ charts (dependency-free SVG) */
+function chart(el, { dates, series = [], bars = null, height = 190, hlines = [], fmtY = v => fmt(v) }) {
+  const W = Math.max(280, el.clientWidth || 600), H = height, padL = 4, padR = 46, padT = 8, padB = 20;
+  const n = dates.length; if (!n) { el.innerHTML = `<div class="muted small">No data</div>`; return; }
+  const vals = [...series.flatMap(s => s.values), ...(bars || []), ...hlines.map(h => h.y)].filter(v => v != null && isFinite(v));
+  let lo = Math.min(...vals), hi = Math.max(...vals); if (lo === hi) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * .06; lo -= pad; hi += pad;
+  const X = i => padL + (n === 1 ? 0 : i / (n - 1)) * (W - padL - padR), Y = v => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
+  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v); svg += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${W - padR + 6}" y="${y + 4}" font-size="11" fill="var(--muted)">${esc(fmtY(v))}</text>`; }
+  hlines.forEach(h => { const y = Y(h.y); svg += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="${h.color}" stroke-dasharray="4 4" opacity=".8"/>`; });
+  if (bars) { const bw = Math.max(1, (W - padL - padR) / n * .7), y0 = Y(0); bars.forEach((v, i) => { if (v == null) return; const y = Y(v); svg += `<rect x="${X(i) - bw / 2}" y="${Math.min(y, y0)}" width="${bw}" height="${Math.max(1, Math.abs(y - y0))}" fill="${v >= 0 ? "var(--pos)" : "var(--neg)"}" opacity=".55"/>`; }); }
+  series.forEach(s => {
+    let d = "", pen = false;
+    s.values.forEach((v, i) => { if (v == null || !isFinite(v)) { pen = false; return; } d += `${pen ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; });
+    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 1.6}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""} stroke-linejoin="round"/>`;
+  });
+  const fd = s => new Date(s + "T00:00:00").toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  svg += `<text x="${padL}" y="${H - 4}" font-size="11" fill="var(--muted)">${fd(dates[0])}</text><text x="${W - padR}" y="${H - 4}" font-size="11" fill="var(--muted)" text-anchor="end">${fd(dates[n - 1])}</text>`;
+  svg += `<line class="xh" y1="${padT}" y2="${H - padB}" stroke="var(--muted)" opacity="0"/></svg><div class="tip"></div>`;
+  el.innerHTML = svg;
+  const sv = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xh");
+  const move = ev => {
+    const r = sv.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px / r.width * W - padL) / (W - padL - padR) * (n - 1))));
+    xh.setAttribute("x1", X(i)); xh.setAttribute("x2", X(i)); xh.setAttribute("opacity", ".5");
+    const parts = series.map(s => `<span style="color:${s.color}">●</span> ${esc(s.label)} ${esc(fmtY(s.values[i]))}`);
+    if (bars) parts.push(`hist ${fmt(bars[i], 3)}`);
+    tip.innerHTML = `<b>${esc(dates[i])}</b><br>${parts.join("<br>")}`; tip.style.display = "block";
+    const left = X(i) / W * r.width; tip.style.left = (left > r.width / 2 ? left - tip.offsetWidth - 10 : left + 10) + "px";
+  };
+  const hide = () => { tip.style.display = "none"; xh.setAttribute("opacity", "0"); };
+  sv.addEventListener("pointermove", move); sv.addEventListener("pointerdown", move); sv.addEventListener("pointerleave", hide);
+}
+function scoreBar(s) {
+  if (s == null) return `<div class="bar"><span class="mid"></span></div>`;
+  const w = Math.abs(s) * 50, left = s >= 0 ? 50 : 50 - w;
+  return `<div class="bar"><i style="left:${left}%;width:${w}%;background:${s >= 0 ? "var(--pos)" : "var(--neg)"}"></i><span class="mid"></span></div>`;
+}
+
+/* ------------------------------------------------------------------ views */
+function show(v) {
+  current = v;
+  ["overview", "detail", "settings", "connect"].forEach(k => $("#v-" + k).classList.toggle("hidden", k !== v));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v || (v === "detail" && b.dataset.v === "overview")));
+  render(); window.scrollTo(0, 0);
+}
+function render() {
+  if (current === "overview") renderOverview();
+  if (current === "detail") renderDetail();
+  if (current === "settings") renderSettings();
+  if (current === "connect") renderConnect();
+}
+
+function nextRunDate() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString(undefined, { day: "numeric", month: "short" }); }
+
+function renderOverview() {
+  const el = $("#v-overview");
+  if (!DATA) { el.innerHTML = ""; return; }
+  const m = DATA.market, total = DATA.stocks.reduce((a, s) => a + (s.amount || 0), 0);
+  const baseTotal = DATA.base_amount * DATA.stocks.length;
+  el.innerHTML = `
+  <div class="grid two">
+    <div class="card">
+      <div class="row"><h2 class="grow">Market regime</h2><span class="badge b-${m.regime}">${esc(m.mood)}</span></div>
+      <div class="row small muted" style="margin:2px 0 8px"><span class="grow">Composite ${sgn(m.score)} · sets the base speed for all stocks</span></div>
+      ${scoreBar(m.score)}
+      <div style="margin-top:8px">${Object.values(m.components).map(c => `
+        <div class="comp"><div><div>${esc(c.label)}</div><div class="val">${esc(c.display)}</div></div>
+        <div class="sc">${sgn(c.score)}<div class="small muted" style="font-weight:400">w ${c.weight}</div></div>
+        <div class="small muted" style="grid-column:1/-1">${esc(c.hint || "")}</div></div>`).join("")}
+      </div>
+    </div>
+    <div class="card">
+      <h2>Next savings run · ${nextRunDate()}</h2>
+      <div class="total">${money(total)}</div>
+      <div class="small muted">Baseline ${money(baseTotal)} (${DATA.stocks.length} × ${money(DATA.base_amount)}) · states confirm after ${DATA.confirm_days} runs</div>
+      <div id="mkt-hist" class="chart" style="margin-top:10px"></div>
+      <div class="legend"><span><i style="background:var(--normal)"></i>Market score history</span></div>
+    </div>
+  </div>
+  <h3>Your stocks</h3>
+  <div class="grid two">${DATA.stocks.map(s => `
+    <div class="card stock" data-sym="${esc(s.symbol)}">
+      <div class="row">
+        <div class="grow"><span class="sym">${esc(s.symbol)}</span> <span class="muted small">${esc(s.name)}</span>
+          <div class="price">${fmt(s.price)} <span class="${(s.chg1d || 0) >= 0 ? "up" : "down"} small">${pct(s.chg1d)}</span></div></div>
+        <div style="text-align:right"><span class="badge b-${stateCls(s.state)}">${esc(s.state)}</span>
+          <div class="small" style="margin-top:3px"><b>${money(s.amount)}</b></div></div>
+      </div>
+      <div class="row small muted" style="margin:8px 0 4px"><span class="grow">Stock score ${sgn(s.score)}${s.coverage != null && s.coverage < 1 ? ` · ${Math.round(s.coverage * 100)}% data` : ""}</span>
+        ${s.pending ? `<span class="chip">→ ${esc(s.pending)} ${s.pending_count}/${DATA.confirm_days}</span>` : ""}
+        ${s.neg_news_block ? `<span class="chip neg">news</span>` : ""}</div>
+      ${scoreBar(s.score)}
+    </div>`).join("")}
+  </div>`;
+  el.querySelectorAll(".stock").forEach(c => c.onclick = () => { detailSym = c.dataset.sym; show("detail"); });
+  const h = m.history || [];
+  if (h.length > 1) chart($("#mkt-hist"), { dates: h.map(x => x.date), series: [{ values: h.map(x => x.score), color: "var(--normal)", label: "score" }], height: 110,
+    hlines: CFG ? [{ y: CFG.market.fast_threshold, color: "var(--fast)" }, { y: CFG.market.slow_threshold, color: "var(--slow)" }] : [], fmtY: v => sgn(v) });
+  else $("#mkt-hist").innerHTML = `<div class="small muted">History builds up after a few daily runs.</div>`;
+}
+
+function renderDetail() {
+  const el = $("#v-detail"), s = DATA?.stocks.find(x => x.symbol === detailSym);
+  if (!s) { show("overview"); return; }
+  const ch = s.chart, comps = Object.values(s.components);
+  el.innerHTML = `
+  <button class="iconbtn" id="back" style="margin-bottom:10px">‹ All stocks</button>
+  <div class="card">
+    <div class="row"><div class="grow"><span class="sym" style="font-size:22px">${esc(s.symbol)}</span> <span class="muted">${esc(s.name)}</span>
+      <div class="price" style="font-size:20px">${fmt(s.price)} <span class="${(s.chg1d || 0) >= 0 ? "up" : "down"} small">${pct(s.chg1d)}</span></div></div>
+      <div style="text-align:right"><span class="badge b-${stateCls(s.state)}" style="font-size:14px">${esc(s.state)}</span><div style="margin-top:4px"><b>${money(s.amount)}</b> / month</div>
+      <div class="small muted">since ${esc(s.since || "–")}</div></div></div>
+    ${s.pending ? `<div class="banner ev" style="margin:10px 0 0">Pending change to <b>${esc(s.pending)}</b> (${s.pending_count}/${DATA.confirm_days} confirmations)</div>` : ""}
+    <ul class="reasons small">${s.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+    ${s.trim ? `<div class="small" style="margin-top:6px;color:var(--trim)"><b>${esc(s.trim.label)}:</b> consider trimming ~${esc(s.trim.pct)}% of the position and pausing buys.</div>` : ""}
+    <div class="kv" style="margin-top:12px">
+      <div><span>vs 200-day</span><b>${pct(s.extension, 0)}</b></div>
+      <div><span>50-day avg</span><b>${fmt(s.sma50)}</b></div>
+      <div><span>200-day avg</span><b>${fmt(s.sma200)}</b></div>
+      <div><span>Forward P/E</span><b>${s.fwd_pe == null ? "–" : fmt(s.fwd_pe, 1)}</b></div>
+    </div>
+  </div>
+  ${ch ? `<div class="card">
+    <div class="row"><h2 class="grow">Price</h2><div class="seg">${[[66, "3M"], [130, "6M"], [260, "1Y"]].map(([n, l]) => `<button data-r="${n}" class="${range === n ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    <div id="c-price" class="chart"></div>
+    <div class="legend"><span><i style="background:var(--c-close)"></i>Close</span><span><i style="background:var(--c-50)"></i>50-day</span><span><i style="background:var(--c-200)"></i>200-day</span></div>
+    <h2 style="margin-top:14px">MACD (12/26/9)</h2><div id="c-macd" class="chart"></div>
+    <div class="legend"><span><i style="background:var(--c-200)"></i>MACD</span><span><i style="background:var(--c-sig)"></i>Signal</span><span><i style="background:var(--pos)"></i>Histogram</span></div>
+  </div>` : `<div class="card muted">No price history yet.</div>`}
+  <div class="grid two">
+    <div class="card"><div class="row"><h2 class="grow">Score components</h2><span class="small muted">total ${sgn(s.score)}</span></div>
+      ${comps.map(c => `<div class="comp"><div><div>${esc(c.label)}</div><div class="val">${esc(c.display)}</div></div>
+        <div class="sc">${sgn(c.score)}<div class="small muted" style="font-weight:400">w ${c.weight}</div></div>${scoreBar(c.score)}</div>`).join("")}
+    </div>
+    <div class="card"><h2>Stock score history</h2><div id="c-score" class="chart"></div>
+      <div class="legend"><span><i style="background:var(--normal)"></i>Score</span><span><i style="background:var(--fast)"></i>Strong</span><span><i style="background:var(--slow)"></i>Weak</span></div>
+      <h2 style="margin-top:16px">News (last ${CFG?.news?.lookback_days ?? 5} days)</h2>
+      <div class="news">${s.news.length ? `<ul>${s.news.map(n => `<li>
+        ${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">` : ""}${esc(n.title)}${n.url ? "</a>" : ""}
+        <div class="small muted">${esc(n.publisher || "")} · ${n.age_days != null ? n.age_days.toFixed(1) + "d ago" : ""}
+        ${n.major ? `<span class="chip ${n.tone === "negative" ? "neg" : n.tone === "positive" ? "pos" : ""}">${esc(n.tone)}: ${esc(n.keywords.join(", "))}</span>` : ""}</div></li>`).join("")}</ul>` : `<div class="small muted">No recent headlines.</div>`}</div>
+    </div>
+  </div>`;
+  $("#back").onclick = () => show("overview");
+  el.querySelectorAll(".seg button").forEach(b => b.onclick = () => { range = +b.dataset.r; renderDetail(); });
+  if (ch) {
+    const k = Math.max(0, ch.dates.length - range), sl = a => a.slice(k);
+    chart($("#c-price"), { dates: sl(ch.dates), series: [
+      { values: sl(ch.sma200), color: "var(--c-200)", label: "200d" }, { values: sl(ch.sma50), color: "var(--c-50)", label: "50d" },
+      { values: sl(ch.close), color: "var(--c-close)", label: "close", width: 1.8 }], height: 220 });
+    chart($("#c-macd"), { dates: sl(ch.dates), bars: sl(ch.hist), series: [
+      { values: sl(ch.macd), color: "var(--c-200)", label: "MACD" }, { values: sl(ch.signal), color: "var(--c-sig)", label: "signal" }], height: 120, fmtY: v => fmt(v, 2) });
+  }
+  const h = s.history || [];
+  if (h.length > 1) chart($("#c-score"), { dates: h.map(x => x.date), series: [{ values: h.map(x => x.score), color: "var(--normal)", label: "score" }], height: 120,
+    hlines: CFG ? [{ y: CFG.stock.strong_threshold, color: "var(--fast)" }, { y: CFG.stock.weak_threshold, color: "var(--slow)" }] : [], fmtY: v => sgn(v) });
+  else $("#c-score").innerHTML = `<div class="small muted">History builds up after a few daily runs.</div>`;
+}
+
+/* ------------------------------------------------------------------ settings editor */
+const SCHEMA = [
+  { t: "Savings plan", f: [
+    ["base_amount", "Base amount per stock", "€ per month at Normal speed", 1],
+    ["speeds.Slow", "Slow multiplier", "e.g. 0.5 → half the base amount", .1],
+    ["speeds.Normal", "Normal multiplier", "", .1],
+    ["speeds.Fast", "Fast multiplier", "e.g. 2 → double the base amount", .1],
+    ["hysteresis.confirm_days", "Confirmation runs", "A new state must repeat this many daily runs before it counts", 1],
+    ["notifications.summary_day", "Summary day", "Day of month for the plan summary push", 1],
+    ["benchmark", "Benchmark", "Used for relative strength", "text"]] },
+  { t: "Market regime · weights", sum: "market.weights", f: [
+    ["market.weights.vix_term", "VIX term structure", "", .05], ["market.weights.breadth", "Market breadth", "", .05], ["market.weights.credit", "Credit spreads", "", .05]] },
+  { t: "Market regime · thresholds", f: [
+    ["market.fast_threshold", "Fast above", "Composite market score", .05], ["market.slow_threshold", "Slow below", "", .05],
+    ["market.vix_panic", "VIX/VIX3M panic ≥", "Backwardation", .01], ["market.vix_elevated", "VIX/VIX3M elevated ≥", "", .01], ["market.vix_complacent", "VIX/VIX3M complacent ≤", "", .01],
+    ["market.breadth_washout", "Breadth washed out ≤ (%)", "", 1], ["market.breadth_weak", "Breadth weak ≤ (%)", "", 1], ["market.breadth_hot", "Breadth overheated ≥ (%)", "", 1],
+    ["market.credit_widening_pp", "Spread widening ≥ (pp / 4 wks)", "Caution signal", .05], ["market.credit_high_level", "Spread high ≥ (%)", "Opportunity if easing", .1], ["market.credit_tight_level", "Spread tight ≤ (%)", "", .1]] },
+  { t: "Stock score · weights", sum: "stock.weights", f: [
+    ["stock.weights.trend", "Trend (200-day)", "", .05], ["stock.weights.momentum", "12-1 momentum", "", .05], ["stock.weights.rel_strength", "Relative strength", "", .05],
+    ["stock.weights.revisions", "EPS revisions", "", .05], ["stock.weights.earnings_drift", "Earnings surprise drift", "", .05], ["stock.weights.insider", "Insider buying", "", .05],
+    ["stock.weights.macd", "MACD", "Reference only by default", .05]] },
+  { t: "Stock score · thresholds", f: [
+    ["stock.strong_threshold", "Strong ≥ (one step faster)", "", .05], ["stock.weak_threshold", "Weak ≤ (one step slower)", "", .05],
+    ["stock.min_coverage", "Min. data coverage", "Below this the stock follows the market only", .05],
+    ["stock.drift_window_days", "Earnings drift window (days)", "", 1], ["stock.insider_lookback_days", "Insider lookback (days)", "", 1],
+    ["news.lookback_days", "News lookback (days)", "", 1], ["news.block_days", "Negative news blocks Fast for (days)", "", 1]] },
+];
+const getP = (o, p) => p.split(".").reduce((a, k) => a?.[k], o);
+const setP = (o, p, v) => { const ks = p.split("."), last = ks.pop(); ks.reduce((a, k) => a[k] ??= {}, o)[last] = v; };
+
+function renderSettings() {
+  const el = $("#v-settings");
+  if (!DRAFT) { el.innerHTML = `<div class="card muted">No settings loaded.</div>`; return; }
+  const dirty = JSON.stringify(DRAFT) !== JSON.stringify(CFG);
+  el.innerHTML = `
+  <div class="card"><div class="row"><h2 class="grow">Trigger settings</h2>${dirty ? `<span class="chip neg">unsaved</span>` : ""}</div>
+    <div class="small muted">Changes apply from the next daily run (or press <b>Run now</b> under Connect).</div>
+    <div class="btns">
+      <button class="btn" id="save">${connected() ? "Save to GitHub" : "Download settings.json"}</button>
+      <button class="btn sec" id="reset">Discard changes</button>
+    </div></div>
+  <div class="card"><h2>Stocks</h2>
+    <table class="edit"><tr><th>Ticker</th><th>Name</th><th>P/E trim ≥</th><th></th></tr>
+    ${DRAFT.tickers.map((t, i) => `<tr><td><input type="text" data-tk="${i}.symbol" value="${esc(t.symbol)}"></td><td><input type="text" data-tk="${i}.name" value="${esc(t.name || "")}"></td>
+      <td><input type="number" data-tk="${i}.pe_high" value="${t.pe_high ?? ""}" placeholder="off"></td><td><button class="btn sec small" data-del="${i}">✕</button></td></tr>`).join("")}
+    </table><div class="btns"><button class="btn sec small" id="addtk">+ Add stock</button></div></div>
+  ${SCHEMA.map(sec => `<div class="card"><h2>${sec.t}</h2>${sec.f.map(([p, l, h, st]) => `
+    <label class="f"><span>${l}${h ? `<small>${h}</small>` : ""}</span>
+    ${st === "text" ? `<input type="text" data-p="${p}" value="${esc(getP(DRAFT, p) ?? "")}">` : `<input type="number" step="${st}" data-p="${p}" value="${getP(DRAFT, p) ?? ""}">`}</label>`).join("")}
+    ${sec.sum ? `<div class="sum" data-sum="${sec.sum}"></div>` : ""}</div>`).join("")}
+  <div class="card"><h2>Trim ladder</h2><div class="small muted">Trigger when the price is this far above its 200-day average. Buying pauses while a trim state is active.</div>
+    <table class="edit"><tr><th>Above 200-day</th><th>Label</th><th>Trim %</th><th></th></tr>
+    ${DRAFT.trim.ladder.map((r, i) => `<tr><td><input type="number" step="5" data-tr="${i}.extension" value="${Math.round(r.extension * 100)}"></td>
+      <td><input type="text" data-tr="${i}.label" value="${esc(r.label)}"></td><td><input type="number" step="1" data-tr="${i}.pct" value="${r.pct}"></td>
+      <td><button class="btn sec small" data-trdel="${i}">✕</button></td></tr>`).join("")}</table>
+    <div class="btns"><button class="btn sec small" id="addtr">+ Add step</button></div></div>
+  <div class="card"><h2>Major-news keywords</h2>
+    <label class="small muted">Negative (blocks Fast)</label><textarea data-kw="negative_keywords">${esc(DRAFT.news.negative_keywords.join(", "))}</textarea>
+    <label class="small muted" style="display:block;margin-top:8px">Positive</label><textarea data-kw="positive_keywords">${esc(DRAFT.news.positive_keywords.join(", "))}</textarea></div>
+  <div class="card"><h2>Other</h2>
+    <label class="f"><span>Breadth universe<small>S&P 500 is precise but slower; sector ETFs are a quick proxy</small></span>
+      <select data-p="market.breadth_universe"><option value="sp500">S&P 500</option><option value="sectors">Sector ETFs</option></select></label>
+    <label class="f"><span>Push on state change</span><select data-p="notifications.notify_on_change" data-bool="1"><option value="true">On</option><option value="false">Off</option></select></label></div>`;
+
+  el.querySelector('[data-p="market.breadth_universe"]').value = DRAFT.market.breadth_universe;
+  el.querySelector('[data-p="notifications.notify_on_change"]').value = String(DRAFT.notifications.notify_on_change);
+  const sums = () => el.querySelectorAll("[data-sum]").forEach(d => {
+    const w = getP(DRAFT, d.dataset.sum), tot = Object.values(w).reduce((a, b) => a + (+b || 0), 0);
+    d.textContent = `Weights total ${tot.toFixed(2)} (scores are normalised, so the total doesn't have to be 1)`; d.classList.toggle("bad", tot <= 0);
+  }); sums();
+  el.querySelectorAll("[data-p]").forEach(i => i.onchange = () => {
+    let v = i.value; if (i.type === "number") v = v === "" ? null : +v; if (i.dataset.bool) v = v === "true";
+    setP(DRAFT, i.dataset.p, v); sums(); markDirty();
+  });
+  el.querySelectorAll("[data-tk]").forEach(i => i.onchange = () => {
+    const [ix, k] = i.dataset.tk.split("."); let v = i.value.trim();
+    if (k === "symbol") v = v.toUpperCase(); if (k === "pe_high") v = v === "" ? null : +v;
+    DRAFT.tickers[+ix][k] = v; markDirty();
+  });
+  el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { DRAFT.tickers.splice(+b.dataset.del, 1); renderSettings(); });
+  $("#addtk").onclick = () => { DRAFT.tickers.push({ symbol: "", name: "", pe_high: null }); renderSettings(); };
+  el.querySelectorAll("[data-tr]").forEach(i => i.onchange = () => {
+    const [ix, k] = i.dataset.tr.split("."); let v = i.value; if (k === "extension") v = (+v) / 100; if (k === "pct") v = +v;
+    DRAFT.trim.ladder[+ix][k] = v; markDirty();
+  });
+  el.querySelectorAll("[data-trdel]").forEach(b => b.onclick = () => { DRAFT.trim.ladder.splice(+b.dataset.trdel, 1); renderSettings(); });
+  $("#addtr").onclick = () => { DRAFT.trim.ladder.push({ extension: 1.0, label: `Trim ${DRAFT.trim.ladder.length + 1}`, pct: 20 }); renderSettings(); };
+  el.querySelectorAll("[data-kw]").forEach(t => t.onchange = () => { DRAFT.news[t.dataset.kw] = t.value.split(",").map(s => s.trim()).filter(Boolean); markDirty(); });
+  $("#reset").onclick = () => { DRAFT = structuredClone(CFG); renderSettings(); };
+  $("#save").onclick = saveSettings;
+}
+function markDirty() { const h = $("#v-settings h2"); if (h && !$("#v-settings .chip.neg")) h.insertAdjacentHTML("afterend", `<span class="chip neg">unsaved</span>`); }
+function validate(c) {
+  const errs = [];
+  if (!c.tickers.length) errs.push("Add at least one stock.");
+  c.tickers.forEach(t => { if (!/^[A-Z0-9.\-^=]{1,12}$/.test(t.symbol || "")) errs.push(`Invalid ticker "${t.symbol}".`); });
+  if (!(c.base_amount >= 0)) errs.push("Base amount must be ≥ 0.");
+  if (c.market.slow_threshold >= c.market.fast_threshold) errs.push("Market: Slow threshold must be below Fast threshold.");
+  if (c.stock.weak_threshold >= c.stock.strong_threshold) errs.push("Stock: Weak threshold must be below Strong threshold.");
+  if (!(c.hysteresis.confirm_days >= 1)) errs.push("Confirmation runs must be ≥ 1.");
+  return errs;
+}
+async function saveSettings() {
+  const errs = validate(DRAFT); if (errs.length) { toast(errs[0], 4000); return; }
+  const text = JSON.stringify(DRAFT, null, 2) + "\n";
+  if (!connected()) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    a.download = "settings.json"; a.click(); toast("Downloaded – replace docs/data/settings.json in your repo"); return;
+  }
+  try {
+    toast("Saving…");
+    const meta = await (await gh(`/contents/${SETTINGS}?ref=${encodeURIComponent(conn.branch)}`)).json();
+    await gh(`/contents/${SETTINGS}`, { method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "Update DCA trigger settings", content: b64(text), sha: meta.sha, branch: conn.branch }) });
+    CFG = structuredClone(DRAFT); LS.set("dca.cache", { DATA, CFG }); renderSettings(); toast("Saved ✓ – applies from the next run");
+  } catch (e) { toast("Save failed: " + e.message, 5000); }
+}
+
+/* ------------------------------------------------------------------ connect */
+function renderConnect() {
+  const el = $("#v-connect");
+  el.innerHTML = `
+  <div class="card"><h2>GitHub connection</h2>
+    <div class="small muted">Needed for private repos, saving settings and “Run now”. The token is stored only in this browser on this device.</div>
+    <label class="f"><span>Owner<small>your GitHub user name</small></span><input type="text" id="c-owner" value="${esc(conn.owner)}" autocapitalize="off"></label>
+    <label class="f"><span>Repository</span><input type="text" id="c-repo" value="${esc(conn.repo)}" autocapitalize="off"></label>
+    <label class="f"><span>Branch</span><input type="text" id="c-branch" value="${esc(conn.branch || "main")}" autocapitalize="off"></label>
+    <label class="f"><span>Token<small>fine-grained, this repo only: Contents R/W, Actions R/W</small></span><input type="password" id="c-token" value="${esc(conn.token)}" autocomplete="off"></label>
+    <div class="btns"><button class="btn" id="c-save">Save & reload</button><button class="btn sec" id="c-clear">Disconnect</button></div>
+  </div>
+  <div class="card"><h2>Actions</h2>
+    <div class="small muted">Triggers the GitHub workflow. Results appear after ~2–5 minutes; press ↻ to reload.</div>
+    <div class="btns"><button class="btn" id="run" ${connected() ? "" : "disabled"}>Run now</button>
+    <button class="btn sec" id="run-sum" ${connected() ? "" : "disabled"}>Run + send summary push</button></div>
+  </div>
+  <div class="card small"><h2>Status</h2>
+    <div>Data source: <b>${usingDemo ? "demo data" : connected() ? `GitHub API (${esc(conn.owner)}/${esc(conn.repo)})` : "same site (GitHub Pages)"}</b></div>
+    <div>Last run: <b>${DATA ? esc(DATA.generated_at) : "–"}</b></div></div>`;
+  $("#c-save").onclick = () => {
+    conn = { owner: $("#c-owner").value.trim(), repo: $("#c-repo").value.trim(), branch: $("#c-branch").value.trim() || "main", token: $("#c-token").value.trim() };
+    LS.set("dca.conn", conn); toast("Saved"); load();
+  };
+  $("#c-clear").onclick = () => { conn = { owner: "", repo: "", branch: "main", token: "" }; LS.set("dca.conn", conn); renderConnect(); load(); };
+  const dispatch = async summary => {
+    try { await gh(`/actions/workflows/signals.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: conn.branch, inputs: { summary: summary ? "true" : "false" } }) }); toast("Workflow started ✓"); }
+    catch (e) { toast("Failed: " + e.message, 5000); }
+  };
+  $("#run").onclick = () => dispatch(false); $("#run-sum").onclick = () => dispatch(true);
+}
+
+/* ------------------------------------------------------------------ boot */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+$("#refresh").onclick = load;
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} }
+load();
+</script>
+</body>
+</html>

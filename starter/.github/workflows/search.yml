@@ -1,0 +1,38 @@
+# Symbol search: started by the dashboard ("Search all markets") or by committing
+# data/search_request.json  {"query": "name || ISIN || ...", "request_id": "x", "validate": true}
+name: Symbol search
+on:
+  workflow_dispatch:
+    inputs:
+      query: {description: "Name, symbol or ISIN", required: true}
+      request_id: {description: "Set by the dashboard", required: false, default: ""}
+  push:
+    paths: [data/search_request.json]
+permissions:
+  contents: write
+concurrency:
+  group: dca-search
+  cancel-in-progress: true
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - id: q
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "query=$(jq -r .query data/search_request.json)" >> "$GITHUB_OUTPUT"
+            echo "rid=$(jq -r '.request_id // ""' data/search_request.json)" >> "$GITHUB_OUTPUT"
+            echo "val=$(jq -r '.validate // false' data/search_request.json)" >> "$GITHUB_OUTPUT"
+          else
+            echo "query=${{ inputs.query }}" >> "$GITHUB_OUTPUT"
+            echo "rid=${{ inputs.request_id }}" >> "$GITHUB_OUTPUT"
+            echo "val=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: cmark23/dca-signals-app/search@v2
+        with:
+          query: ${{ steps.q.outputs.query }}
+          request-id: ${{ steps.q.outputs.rid }}
+          validate: ${{ steps.q.outputs.val }}

@@ -1,0 +1,32 @@
+# Calls the shared engine in cmark23/dca-signals-app. Updates arrive automatically (v2 release channel).
+name: DCA signals
+
+on:
+  schedule:
+    - cron: "30 21 * * 1-5"   # 22:30 Berlin (winter) after the US close
+  workflow_dispatch:
+    inputs:
+      summary:
+        description: "Also send the plan summary push"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dca-signals
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cmark23/dca-signals-app@v2
+        with:
+          ntfy-topic: ${{ secrets.NTFY_TOPIC }}
+          ntfy-token: ${{ secrets.NTFY_TOKEN }}
+          dashboard-url: ${{ vars.DASHBOARD_URL }}
+          summary: ${{ inputs.summary && 'true' || 'false' }}

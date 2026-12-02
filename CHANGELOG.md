@@ -1,0 +1,44 @@
+# Changelog
+
+## 2.2.0 – 2026-12-02
+- Shareable: anyone can set up their own copy with a private data repo; the app and engine are served from cmark23/dca-signals-app (always latest). See SETUP.md or AGENT_SETUP.md.
+- Starter package (two workflow files); the engine creates default settings on the first run.
+- App: welcome screen when not connected, `?repo=owner/name` link pre-fills Connect, "+ Add broker".
+- Notifications link to the shared app by default.
+
+## 2.1.3 – 2026-12-02
+- Charts: press and slide to move the crosshair; it stays after you release and clears on the next tap (mouse: hover, click to pin). Horizontal slides no longer scroll the page.
+
+## 2.1.2 – 2026-12-02
+- Symbol search can also be started by committing data/search_request.json (several queries, optional price check per listing).
+
+## 2.1.1 – 2026-12-02
+- Dashboard updates show up immediately (the offline cache no longer serves a stale page after a release).
+
+## 2.1.0 – 2026-12-02
+- Add asset: search by name, symbol or ISIN. Instant results from your holdings, your assets and ~130 popular assets; "Search all markets" queries Yahoo (all listings). Picking a result fills symbol, name, type and broker.
+- Holdings not yet tracked are suggested when the dialog opens.
+- Plan to-do says "start" when no savings plan exists yet.
+
+## 2.0.3 – 2026-12-02
+- Holdings whose ISIN has no Yahoo listing stay in the portfolio at their last trade price (with a to-do to add a symbol); lookups retry weekly.
+- rentablo import merges with buys already confirmed in To do instead of double-counting them.
+
+## 2.0.2 – 2026-12-02
+- ISIN lookup only accepts listings with recent prices (prefers Xetra/Frankfurt) and retries other listings when one has no data.
+
+## 2.0.1 – 2026-12-02
+- Split rows are stored for reference; they adjust share counts only when marked `apply: true` (broker exports are usually already split-adjusted).
+- Extra brokers (E*Trade, Prosperity, Sutor) for imported history.
+
+## 2.0.0 – 2026-12-02
+- Engine moved to its own private repo; data repos call it via `cmark23/dca-signal-engine@v2` (updates arrive automatically).
+- Any Yahoo-listed asset: stocks, ETFs, indices (watch-only), crypto, commodities, FX – with type-specific signals and EUR conversion.
+- Per-asset broker (Scalable, Trade Republic, ING) and monthly amount.
+- Portfolio tracking: positions, P/L, XIRR, per broker, value history; comparison vs Nasdaq-100 and plain DCA.
+- To do inbox and action-only notifications: plan-rate changes before the broker cutoff, trims, buy confirmations, price alerts, data problems, token expiry.
+- Failed runs send a push with a link to the log.
+- Credit-spread signal: FRED retries plus HYG/IEF fallback.
+
+## 1.0.0 – 2026-12-02
+- First version: market regime (VIX term structure, breadth, credit), stock score, trim ladder, hysteresis, ntfy pushes, PWA dashboard.

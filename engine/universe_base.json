@@ -1,0 +1,782 @@
+[
+{
+"symbol": "AAPL",
+"name": "Apple",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MSFT",
+"name": "Microsoft",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "NVDA",
+"name": "NVIDIA",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "GOOGL",
+"name": "Alphabet A",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "GOOG",
+"name": "Alphabet C",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "AMZN",
+"name": "Amazon",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "META",
+"name": "Meta Platforms",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "TSLA",
+"name": "Tesla",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "AVGO",
+"name": "Broadcom",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "AMD",
+"name": "Advanced Micro Devices",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "INTC",
+"name": "Intel",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "NFLX",
+"name": "Netflix",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ORCL",
+"name": "Oracle",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "CRM",
+"name": "Salesforce",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ADBE",
+"name": "Adobe",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "NOW",
+"name": "ServiceNow",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "PLTR",
+"name": "Palantir Technologies",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MRVL",
+"name": "Marvell Technology",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MU",
+"name": "Micron Technology",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "QCOM",
+"name": "Qualcomm",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "TSM",
+"name": "Taiwan Semiconductor (ADR)",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ASML",
+"name": "ASML Holding (US)",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "SNDK",
+"name": "SanDisk",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MSTR",
+"name": "Strategy (MicroStrategy)",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "COIN",
+"name": "Coinbase",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "SHOP",
+"name": "Shopify",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "UBER",
+"name": "Uber",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ABNB",
+"name": "Airbnb",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "CRWD",
+"name": "CrowdStrike",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "PANW",
+"name": "Palo Alto Networks",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "SNOW",
+"name": "Snowflake",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "NET",
+"name": "Cloudflare",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "DDOG",
+"name": "Datadog",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ARM",
+"name": "Arm Holdings",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "SMCI",
+"name": "Super Micro Computer",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "IBM",
+"name": "IBM",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "CSCO",
+"name": "Cisco",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "BRK-B",
+"name": "Berkshire Hathaway B",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "JPM",
+"name": "JPMorgan Chase",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "V",
+"name": "Visa",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MA",
+"name": "Mastercard",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "PYPL",
+"name": "PayPal",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "JNJ",
+"name": "Johnson & Johnson",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "LLY",
+"name": "Eli Lilly",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "NVO",
+"name": "Novo Nordisk (ADR)",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "UNH",
+"name": "UnitedHealth",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "PFE",
+"name": "Pfizer",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MRK",
+"name": "Merck & Co",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ABBV",
+"name": "AbbVie",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ISRG",
+"name": "Intuitive Surgical",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "WMT",
+"name": "Walmart",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "COST",
+"name": "Costco",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "KO",
+"name": "Coca-Cola",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "PEP",
+"name": "PepsiCo",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MCD",
+"name": "McDonald's",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "NKE",
+"name": "Nike",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "DIS",
+"name": "Walt Disney",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "XOM",
+"name": "Exxon Mobil",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "CVX",
+"name": "Chevron",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "BA",
+"name": "Boeing",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "LMT",
+"name": "Lockheed Martin",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "RKLB",
+"name": "Rocket Lab",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ASTS",
+"name": "AST SpaceMobile",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MIR",
+"name": "Mirion Technologies",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "LMND",
+"name": "Lemonade",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "SPCX",
+"name": "SpaceX",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "RIVN",
+"name": "Rivian",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "NIO",
+"name": "NIO (ADR)",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "BABA",
+"name": "Alibaba (ADR)",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "SAP.DE",
+"name": "SAP",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "SIE.DE",
+"name": "Siemens",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ALV.DE",
+"name": "Allianz",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "DTE.DE",
+"name": "Deutsche Telekom",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MBG.DE",
+"name": "Mercedes-Benz Group",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "BMW.DE",
+"name": "BMW",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "VOW3.DE",
+"name": "Volkswagen Vz",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "BAS.DE",
+"name": "BASF",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "BAYN.DE",
+"name": "Bayer",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ADS.DE",
+"name": "Adidas",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MUV2.DE",
+"name": "Munich Re",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "DBK.DE",
+"name": "Deutsche Bank",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "IFX.DE",
+"name": "Infineon",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "RHM.DE",
+"name": "Rheinmetall",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "AIR.DE",
+"name": "Airbus",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "DHL.DE",
+"name": "DHL Group",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ENR.DE",
+"name": "Siemens Energy",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ASML.AS",
+"name": "ASML Holding",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "MC.PA",
+"name": "LVMH",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "NOVO-B.CO",
+"name": "Novo Nordisk B",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "NESN.SW",
+"name": "Nestlé",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "ROG.SW",
+"name": "Roche",
+"type": "stock",
+"source": "list"
+},
+{
+"symbol": "EUNL.DE",
+"name": "iShares Core MSCI World UCITS ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "SXR8.DE",
+"name": "iShares Core S&P 500 UCITS ETF (Acc)",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "VWCE.DE",
+"name": "Vanguard FTSE All-World UCITS ETF (Acc)",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "VGWL.DE",
+"name": "Vanguard FTSE All-World UCITS ETF (Dist)",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "EXXT.DE",
+"name": "iShares NASDAQ-100 UCITS ETF (DE)",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "EQQQ.DE",
+"name": "Invesco EQQQ NASDAQ-100 UCITS ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "IS3N.DE",
+"name": "iShares Core MSCI EM IMI UCITS ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "EXS1.DE",
+"name": "iShares Core DAX UCITS ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "XDWD.DE",
+"name": "Xtrackers MSCI World UCITS ETF 1C",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "SXRV.DE",
+"name": "iShares NASDAQ 100 UCITS ETF (Acc)",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "4GLD.DE",
+"name": "Xetra-Gold",
+"type": "commodity",
+"source": "list"
+},
+{
+"symbol": "SPY",
+"name": "SPDR S&P 500 ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "VOO",
+"name": "Vanguard S&P 500 ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "QQQ",
+"name": "Invesco QQQ (Nasdaq-100)",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "VTI",
+"name": "Vanguard Total Stock Market ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "URTH",
+"name": "iShares MSCI World ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "ARKK",
+"name": "ARK Innovation ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "SMH",
+"name": "VanEck Semiconductor ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "GLD",
+"name": "SPDR Gold Shares",
+"type": "commodity",
+"source": "list"
+},
+{
+"symbol": "TLT",
+"name": "iShares 20+ Year Treasury Bond ETF",
+"type": "etf",
+"source": "list"
+},
+{
+"symbol": "^GSPC",
+"name": "S&P 500",
+"type": "index",
+"source": "list"
+},
+{
+"symbol": "^NDX",
+"name": "Nasdaq-100",
+"type": "index",
+"source": "list"
+},
+{
+"symbol": "^IXIC",
+"name": "Nasdaq Composite",
+"type": "index",
+"source": "list"
+},
+{
+"symbol": "^DJI",
+"name": "Dow Jones Industrial Average",
+"type": "index",
+"source": "list"
+},
+{
+"symbol": "^GDAXI",
+"name": "DAX",
+"type": "index",
+"source": "list"
+},
+{
+"symbol": "^STOXX50E",
+"name": "Euro Stoxx 50",
+"type": "index",
+"source": "list"
+},
+{
+"symbol": "^FTSE",
+"name": "FTSE 100",
+"type": "index",
+"source": "list"
+},
+{
+"symbol": "^N225",
+"name": "Nikkei 225",
+"type": "index",
+"source": "list"
+},
+{
+"symbol": "^VIX",
+"name": "CBOE Volatility Index",
+"type": "index",
+"source": "list"
+},
+{
+"symbol": "BTC-USD",
+"name": "Bitcoin",
+"type": "crypto",
+"source": "list"
+},
+{
+"symbol": "ETH-USD",
+"name": "Ethereum",
+"type": "crypto",
+"source": "list"
+},
+{
+"symbol": "SOL-USD",
+"name": "Solana",
+"type": "crypto",
+"source": "list"
+},
+{
+"symbol": "XRP-USD",
+"name": "XRP",
+"type": "crypto",
+"source": "list"
+},
+{
+"symbol": "ADA-USD",
+"name": "Cardano",
+"type": "crypto",
+"source": "list"
+},
+{
+"symbol": "BTC-EUR",
+"name": "Bitcoin (EUR)",
+"type": "crypto",
+"source": "list"
+},
+{
+"symbol": "GC=F",
+"name": "Gold futures",
+"type": "commodity",
+"source": "list"
+},
+{
+"symbol": "SI=F",
+"name": "Silver futures",
+"type": "commodity",
+"source": "list"
+},
+{
+"symbol": "CL=F",
+"name": "Crude oil WTI futures",
+"type": "commodity",
+"source": "list"
+},
+{
+"symbol": "HG=F",
+"name": "Copper futures",
+"type": "commodity",
+"source": "list"
+}
+]

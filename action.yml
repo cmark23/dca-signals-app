@@ -1,0 +1,61 @@
+name: DCA signal engine
+description: Computes DCA signals, portfolio performance and to-dos for a data repository, then commits the results.
+inputs:
+  data-dir:
+    description: Folder in the calling repo that holds settings.json etc.
+    default: data
+  ntfy-topic:
+    description: ntfy topic for push notifications
+    default: ""
+  ntfy-token:
+    default: ""
+  ntfy-server:
+    default: ""
+  dashboard-url:
+    description: Link opened from notifications (defaults to the shared app)
+    default: "https://cmark23.github.io/dca-signals-app/"
+  summary:
+    description: "'true' also sends the plan summary push"
+    default: "false"
+  commit:
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install engine
+      shell: bash
+      run: pip install -q -r "${{ github.action_path }}/engine/requirements.txt"
+
+    - name: Compute signals
+      shell: bash
+      env:
+        NTFY_TOPIC: ${{ inputs.ntfy-topic }}
+        NTFY_TOKEN: ${{ inputs.ntfy-token }}
+        NTFY_SERVER: ${{ inputs.ntfy-server }}
+        DASHBOARD_URL: ${{ inputs.dashboard-url || 'https://cmark23.github.io/dca-signals-app/' }}
+        SEND_SUMMARY: ${{ inputs.summary == 'true' && '1' || '' }}
+      run: python "${{ github.action_path }}/engine/signals.py" --data-dir "${{ inputs.data-dir }}"
+
+    - name: Commit results
+      if: inputs.commit == 'true'
+      shell: bash
+      env:
+        DATA: ${{ inputs.data-dir }}
+        ENGINE: ${{ github.action_path }}
+      run: bash "$ENGINE/scripts/commit_results.sh"
+
+    - name: Report failure
+      if: failure() && inputs.ntfy-topic != ''
+      shell: bash
+      env:
+        NTFY_TOPIC: ${{ inputs.ntfy-topic }}
+        NTFY_SERVER: ${{ inputs.ntfy-server }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        curl -s -X POST "${NTFY_SERVER:-https://ntfy.sh}" \
+          -H "Content-Type: application/json" \
+          -d "{\"topic\":\"$NTFY_TOPIC\",\"title\":\"DCA run failed\",\"message\":\"The nightly signal run failed. Tap to see the log.\",\"priority\":4,\"tags\":[\"x\"],\"click\":\"$RUN_URL\"}" >/dev/null || true

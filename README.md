@@ -1,3 +1,19 @@
-# DCA Signals – dashboard
+# DCA Signals
 
-Public shell of the dashboard. Data lives in the private repo `cmark23/dca-signals` and is read via the GitHub API with a token entered in the Connect tab.
+Signals for your savings plans – **buy faster, slow down, pause or trim** – plus portfolio tracking and a To do list, with push notifications only when you need to act.
+
+- **App:** https://cmark23.github.io/dca-signals-app/
+- **Set up your own copy:** [SETUP.md](SETUP.md) (≈15 min) or let an AI assistant guide you: [AGENT_SETUP.md](AGENT_SETUP.md)
+- **Your data stays in your own private repository.** This repository contains only code.
+
+## What's in here
+| Path | What |
+|---|---|
+| `index.html`, `sw.js`, `manifest.webmanifest`, `icon.svg` | The app (GitHub Pages) |
+| `action.yml`, `engine/` | The engine, used by your repo as `cmark23/dca-signals-app@v2` |
+| `search/` | Symbol search action (`cmark23/dca-signals-app/search@v2`) |
+| `starter/` | Files for your own data repository · also as [starter.zip](https://cmark23.github.io/dca-signals-app/starter.zip) |
+| `scripts/import_rentablo.py` | Converts rentablo booking exports |
+| `CHANGELOG.md` | What changed |
+
+Branch `v2` is the stable release channel – every release reaches all users on their next run. Decision support, not investment advice.

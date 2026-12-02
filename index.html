@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1720">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="dca-repo" content="cmark23/dca-signals">
+<meta name="dca-repo" content="">
 <title>DCA Signals</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -146,14 +146,15 @@ details summary{cursor:pointer}
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.1.3";
+const DASH_VERSION = "2.2.0";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 const P = { signals: "data/signals.json", settings: "data/settings.json", portfolio: "data/portfolio.json",
             todo: "data/todo.json", tx: "data/transactions.json" };
-const DEFAULT_REPO = (document.querySelector('meta[name="dca-repo"]')?.content || "").split("/");
+const SETUP_URL = "https://github.com/cmark23/dca-signals-app/blob/main/SETUP.md";
+const DEFAULT_REPO = (new URLSearchParams(location.search).get("repo") || document.querySelector('meta[name="dca-repo"]')?.content || "").split("/");
 let conn = LS.get("dca.conn2", null) || (() => { const o = LS.get("dca.conn", {}); return { owner: o.owner || DEFAULT_REPO[0] || "", repo: o.repo || DEFAULT_REPO[1] || "", branch: o.branch || "main", token: o.token || "" }; })();
 let D = { signals: null, settings: null, portfolio: null, todo: [], tx: [] }, DRAFT = null, usingDemo = false;
 let view = "overview", detailSym = null, range = 260, txShow = 30, tokenExp = null;
@@ -217,6 +218,10 @@ async function load() {
   $("#asof").textContent = "loading…";
   const banners = [];
   usingDemo = false;
+  if (!connected() && !DEMO && !LS.get("dca.cache2", null)) {
+    D = { signals: null, settings: null, portfolio: null, todo: [], tx: [] }; DRAFT = null;
+    $("#banners").innerHTML = ""; $("#asof").textContent = "not connected"; updateBadge(); render(); return;
+  }
   try {
     const [signals, settings] = await Promise.all([readJSON(P.signals), readJSON(P.settings)]);
     const [portfolio, todo, tx] = await Promise.all([readJSON(P.portfolio, { has_data: false }), readJSON(P.todo, []), readJSON(P.tx, [])]);
@@ -317,7 +322,11 @@ function nextRunText() {
 }
 function renderOverview() {
   const el = $("#v-overview"), S = D.signals;
-  if (!S) { el.innerHTML = ""; return; }
+  if (!S) { el.innerHTML = `<div class="card"><h2>Welcome to DCA Signals</h2>
+    <p class="small">This app shows buy/slow/trim signals for your savings plans, your portfolio performance and a To do list. Your data lives in your own <b>private</b> GitHub repository – this page only displays it.</p>
+    <ol class="small reasons"><li>New here? Follow the <a href="${SETUP_URL}" target="_blank" rel="noopener">setup guide</a> (about 15 minutes, or let an AI assistant guide you).</li>
+    <li>Already set up? Open <b>Connect</b> and enter your GitHub user, repository and token.</li></ol>
+    <div class="btns"><a class="btn" href="${SETUP_URL}" target="_blank" rel="noopener" style="text-decoration:none">Setup guide</a><button class="btn sec" onclick="show('connect')">Connect</button></div></div>`; return; }
   const m = S.market, assets = S.assets || [], buys = assets.filter(a => a.mode === "buy");
   const total = buys.reduce((a, s) => a + (s.amount || 0), 0), base = buys.reduce((a, s) => a + (s.base_amount || 0), 0);
   const openTodos = (D.todo || []).filter(t => t.status === "open");
@@ -768,7 +777,8 @@ function renderSettings() {
       </div></div>`).join("")}
     <div class="btns"><button class="btn sec small" id="adda">+ Add asset</button></div></div>
   <div class="card"><h2>Brokers</h2><table class="edit"><tr><th>Broker</th><th>Plan executes on day</th><th>Remind days before</th></tr>
-    ${bk.map(b => `<tr><td>${esc(DRAFT.brokers[b].name)}</td><td><input type="number" min="1" max="28" data-p="brokers.${b}.execution_day" value="${DRAFT.brokers[b].execution_day}"></td><td><input type="number" min="0" max="14" data-p="brokers.${b}.lead_days" value="${DRAFT.brokers[b].lead_days}"></td></tr>`).join("")}</table></div>
+    ${bk.map(b => `<tr><td>${esc(DRAFT.brokers[b].name)}</td><td><input type="number" min="1" max="28" data-p="brokers.${b}.execution_day" value="${DRAFT.brokers[b].execution_day}"></td><td><input type="number" min="0" max="14" data-p="brokers.${b}.lead_days" value="${DRAFT.brokers[b].lead_days}"></td></tr>`).join("")}</table>
+    <div class="btns"><input type="text" id="newbroker" placeholder="New broker, e.g. comdirect" style="max-width:220px"><button class="btn sec small" id="addbroker">+ Add broker</button></div></div>
   ${SCHEMA.map(sec => `<div class="card"><h2>${sec.t}</h2>${sec.f.map(([p, l, h, st]) => `
     <label class="f"><span>${l}${h ? `<small>${h}</small>` : ""}</span><input type="number" step="${st}" data-p="${p}" value="${getP(DRAFT, p) ?? ""}"></label>`).join("")}
     ${sec.sum ? `<div class="sum" data-sum="${sec.sum}"></div>` : ""}</div>`).join("")}
@@ -800,6 +810,9 @@ function renderSettings() {
   });
   $$("[data-del]", el).forEach(b => b.onclick = () => { DRAFT.assets.splice(+b.dataset.del, 1); renderSettings(); });
   $("#adda").onclick = addAssetFlow;
+  $("#addbroker").onclick = () => { const n = $("#newbroker").value.trim(); if (!n) return toast("Enter a broker name");
+    const key = n.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20) || "broker"; if (DRAFT.brokers[key]) return toast("Broker exists");
+    DRAFT.brokers[key] = { name: n, execution_day: 1, lead_days: 3 }; renderSettings(); };
   $$("[data-tr]", el).forEach(i => i.onchange = () => { const [ix, k] = i.dataset.tr.split("."); let v = i.value; if (k === "extension") v = +v / 100; if (k === "pct") v = +v; DRAFT.trim.ladder[+ix][k] = v; dirtyMark(); });
   $$("[data-trdel]", el).forEach(b => b.onclick = () => { DRAFT.trim.ladder.splice(+b.dataset.trdel, 1); renderSettings(); });
   $("#addtr").onclick = () => { DRAFT.trim.ladder.push({ extension: 1, label: `Trim ${DRAFT.trim.ladder.length + 1}`, pct: 20 }); renderSettings(); };

@@ -524,11 +524,16 @@ def price_metrics(c: pd.Series, bench: pd.Series | None, s, k: float = 1.0):
         h, hp = float(hist.iloc[-1]), float(hist.iloc[-2])
         out["macd"] = {"hist": h, "score": (1.0 if h > hp else 0.3) if h > 0 else (-0.3 if h > hp else -1.0)}
 
+    # weekly long history for the 5Y / 10Y chart ranges (keeps signals.json small)
+    wk = pd.DataFrame({"close": c, "sma50": sma50, "sma200": sma200, "macd": macd, "signal": sig, "hist": hist}).resample("W-FRI").last().dropna(subset=["close"])
+    chart_long = {"dates": [d.strftime("%Y-%m-%d") for d in wk.index], "close": series_to_list(wk["close"], 2),
+                  "sma50": series_to_list(wk["sma50"], 2), "sma200": series_to_list(wk["sma200"], 2),
+                  "macd": series_to_list(wk["macd"]), "signal": series_to_list(wk["signal"]), "hist": series_to_list(wk["hist"])}
     tail = slice(-W(CHART_DAYS), None)
     chart = {"dates": [d.strftime("%Y-%m-%d") for d in c.index[tail]],
              "close": series_to_list(c.iloc[tail], 2), "sma50": series_to_list(sma50.iloc[tail], 2),
              "sma200": series_to_list(sma200.iloc[tail], 2), "macd": series_to_list(macd.iloc[tail]),
-             "signal": series_to_list(sig.iloc[tail]), "hist": series_to_list(hist.iloc[tail])}
+             "signal": series_to_list(sig.iloc[tail]), "hist": series_to_list(hist.iloc[tail]), "long": chart_long}
     return out, chart
 
 
@@ -982,7 +987,7 @@ def main():
                        if c and fx_currency(c)[0] != "EUR"})
 
     log(f"Engine {ENGINE_VERSION} · downloading prices …")
-    px_df = src.closes(syms + benches + ["^VIX", "^VIX3M", "HYG", "IEF"] + fx_pairs, period="2y")
+    px_df = src.closes(syms + benches + ["^VIX", "^VIX3M", "HYG", "IEF"] + fx_pairs, period="10y")
     if px_df.empty:
         raise SystemExit("No price data returned - aborting without touching state.")
     px = {c: px_df[c] for c in px_df.columns}

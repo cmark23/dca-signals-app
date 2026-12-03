@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0 – 2026-12-03
+- Price chart: 5Y and 10Y ranges (weekly), plus tools: Fibonacci retracement, My buys (your trades as dots and your average cost line) and log scale.
+- Remove an asset from its page or from Triggers, with a confirmation dialog. Transactions and holdings are kept.
+- Backtest chart: tap legend entries to show or hide lines (including the invested amount).
+
 ## 2.3.1 – 2026-12-03
 - Every release now also refreshes the share kit (INVITE.md, guides, starter files, dca-signals-share-kit.zip) in the public repo.
 

@@ -122,6 +122,9 @@ details summary{cursor:pointer}
 .res:hover,.res:focus{background:var(--soft);outline:none}
 .res .sym{font-size:15px;min-width:84px}
 .res .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.chip.tool{border:1px solid var(--line);cursor:pointer;font-size:12.5px;padding:4px 10px}
+button.chip.tool.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.legend span[data-s]{cursor:pointer;user-select:none}.legend span.off{opacity:.35;text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -146,7 +149,7 @@ details summary{cursor:pointer}
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.3.1";
+const DASH_VERSION = "2.4.0";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -157,7 +160,7 @@ const SETUP_URL = "https://github.com/cmark23/dca-signals-app/blob/main/SETUP.md
 const DEFAULT_REPO = (new URLSearchParams(location.search).get("repo") || document.querySelector('meta[name="dca-repo"]')?.content || "").split("/");
 let conn = LS.get("dca.conn2", null) || (() => { const o = LS.get("dca.conn", {}); return { owner: o.owner || DEFAULT_REPO[0] || "", repo: o.repo || DEFAULT_REPO[1] || "", branch: o.branch || "main", token: o.token || "" }; })();
 let D = { signals: null, settings: null, portfolio: null, todo: [], tx: [] }, DRAFT = null, usingDemo = false;
-let view = "overview", detailSym = null, range = 260, txShow = 30, tokenExp = null;
+let view = "overview", detailSym = null, range = "1Y", TOOLS = LS.get("dca.tools", { fib: false, buys: true, log: false }), txShow = 30, tokenExp = null;
 const DEMO = (() => { try { const t = document.getElementById("demo-data").textContent.trim(); return t ? JSON.parse(t) : null; } catch (e) { return null; } })();
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -249,22 +252,27 @@ async function load() {
 function updateBadge() { const n = (D.todo || []).filter(t => t.status === "open").length; const b = $("#todo-badge"); b.textContent = n; b.style.display = n ? "inline-block" : "none"; }
 
 /* ================================================================== charts */
-function chart(el, { dates, series = [], bars = null, height = 190, hlines = [], fmtY = v => fmt(v) }) {
+function chart(el, { dates, series = [], bars = null, height = 190, hlines = [], fmtY = v => fmt(v), log = false, markers = [] }) {
   const W = Math.max(280, el.clientWidth || 600), H = height, padL = 4, padR = 46, padT = 8, padB = 20;
   const n = dates.length; if (!n) { el.innerHTML = `<div class="muted small">No data</div>`; return; }
-  const vals = [...series.flatMap(s => s.values), ...(bars || []), ...hlines.map(h => h.y)].filter(v => v != null && isFinite(v));
+  const T = v => (log ? (v > 0 ? Math.log(v) : NaN) : v), U = t => (log ? Math.exp(t) : t);
+  const vals = [...series.flatMap(s => s.values), ...(bars || []), ...hlines.map(h => h.y), ...markers.map(m => m.y)].map(T).filter(v => v != null && isFinite(v));
   let lo = Math.min(...vals), hi = Math.max(...vals); if (lo === hi) { lo -= 1; hi += 1; }
   const pad = (hi - lo) * .06; lo -= pad; hi += pad;
-  const X = i => padL + (n === 1 ? 0 : i / (n - 1)) * (W - padL - padR), Y = v => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+  const X = i => padL + (n === 1 ? 0 : i / (n - 1)) * (W - padL - padR), Y = v => padT + (1 - (T(v) - lo) / (hi - lo)) * (H - padT - padB);
   let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
-  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v); svg += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${W - padR + 6}" y="${y + 4}" font-size="11" fill="var(--muted)">${esc(fmtY(v))}</text>`; }
-  hlines.forEach(h => { const y = Y(h.y); svg += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="${h.color}" stroke-dasharray="4 4" opacity=".8"/>`; });
+  for (let k = 0; k <= 3; k++) { const t = lo + (hi - lo) * k / 3, y = padT + (1 - k / 3) * (H - padT - padB); svg += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${W - padR + 6}" y="${y + 4}" font-size="11" fill="var(--muted)">${esc(fmtY(U(t)))}</text>`; }
+  const used = [];   // label positions, to avoid overlapping text
+  hlines.forEach(h => { const y = Y(h.y); if (!isFinite(y)) return; svg += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="${h.color}" stroke-dasharray="${h.dash || "4 4"}" opacity=".85"/>`;
+    if (h.label && !used.some(u => Math.abs(u - y) < 12)) { used.push(y);
+      svg += `<text x="${padL + 4}" y="${y - 3}" font-size="10" fill="${h.color}" paint-order="stroke" stroke="var(--card)" stroke-width="3">${esc(h.label)}</text>`; } });
   if (bars) { const bw = Math.max(1, (W - padL - padR) / n * .7), y0 = Y(0); bars.forEach((v, i) => { if (v == null) return; const y = Y(v); svg += `<rect x="${X(i) - bw / 2}" y="${Math.min(y, y0)}" width="${bw}" height="${Math.max(1, Math.abs(y - y0))}" fill="${v >= 0 ? "var(--pos)" : "var(--neg)"}" opacity=".55"/>`; }); }
   series.forEach(s => {
     let d = "", pen = false;
-    s.values.forEach((v, i) => { if (v == null || !isFinite(v)) { pen = false; return; } d += `${pen ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; });
+    s.values.forEach((v, i) => { const y = v == null ? NaN : Y(v); if (!isFinite(y)) { pen = false; return; } d += `${pen ? "L" : "M"}${X(i).toFixed(1)},${y.toFixed(1)}`; pen = true; });
     svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 1.6}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""} stroke-linejoin="round"/>`;
   });
+  markers.forEach(m => { const y = Y(m.y); if (!isFinite(y)) return; svg += `<circle cx="${X(m.i).toFixed(1)}" cy="${y.toFixed(1)}" r="${m.r || 3.5}" fill="${m.color}" stroke="var(--card)" stroke-width="1.2"/>`; });
   const fd = s => new Date(s + "T00:00:00").toLocaleDateString(undefined, { month: "short", year: "numeric" });
   svg += `<text x="${padL}" y="${H - 4}" font-size="11" fill="var(--muted)">${fd(dates[0])}</text><text x="${W - padR}" y="${H - 4}" font-size="11" fill="var(--muted)" text-anchor="end">${fd(dates[n - 1])}</text>`;
   svg += `<line class="xh" y1="${padT}" y2="${H - padB}" stroke="var(--muted)" opacity="0"/></svg><div class="tip"></div>`;
@@ -276,6 +284,7 @@ function chart(el, { dates, series = [], bars = null, height = 190, hlines = [],
     xh.setAttribute("x1", X(i)); xh.setAttribute("x2", X(i)); xh.setAttribute("opacity", ".5");
     const parts = series.map(s => `<span style="color:${s.color}">●</span> ${esc(s.label)} ${esc(fmtY(s.values[i]))}`);
     if (bars) parts.push(`hist ${fmt(bars[i], 3)}`);
+    markers.filter(m => m.i === i && m.title).forEach(m => parts.push(`<span style="color:${m.color}">●</span> ${esc(m.title)}`));
     tip.innerHTML = `<b>${esc(dates[i])}</b><br>${parts.join("<br>")}`; tip.style.display = "block";
     const left = X(i) / W * r.width; tip.style.left = (left > r.width / 2 ? left - tip.offsetWidth - 10 : left + 10) + "px";
   };
@@ -401,9 +410,11 @@ function renderDetail() {
     </div>
   </div>
   ${ch ? `<div class="card">
-    <div class="row"><h2 class="grow">Price</h2><div class="seg">${[[66, "3M"], [130, "6M"], [260, "1Y"]].map(([n, l]) => `<button data-r="${n}" class="${range === n ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    <div class="row" style="flex-wrap:wrap"><h2 class="grow">Price</h2><div class="seg">${["3M", "6M", "1Y", "5Y", "10Y"].map(l => `<button data-r="${l}" class="${range === l ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    <div class="row" style="gap:6px;margin:6px 0 2px;flex-wrap:wrap">${[["fib", "Fibonacci"], ["buys", "My buys"], ["log", "Log scale"]].map(([k, l]) => `<button class="chip tool ${TOOLS[k] ? "on" : ""}" data-tool="${k}">${l}</button>`).join("")}</div>
     <div id="c-price" class="chart"></div>
-    <div class="legend"><span><i style="background:var(--c-close)"></i>Close</span><span><i style="background:var(--c-50)"></i>50-day</span><span><i style="background:var(--c-200)"></i>200-day</span></div>
+    <div class="legend"><span><i style="background:var(--c-close)"></i>Close</span><span><i style="background:var(--c-50)"></i>50-day</span><span><i style="background:var(--c-200)"></i>200-day</span>${TOOLS.buys ? `<span><i style="background:var(--fast);height:8px;width:8px;border-radius:50%"></i>Buy</span><span><i style="background:var(--neg);height:8px;width:8px;border-radius:50%"></i>Sell</span><span><i style="background:var(--normal)"></i>Avg cost</span>` : ""}${TOOLS.fib ? `<span><i style="background:var(--trim)"></i>Fibonacci</span>` : ""}</div>
+    <div class="small muted" id="price-note"></div>
     <h2 style="margin-top:14px">MACD (12/26/9)</h2><div id="c-macd" class="chart"></div>
   </div>` : `<div class="card muted">No price history.</div>`}
   <div class="grid two">
@@ -418,13 +429,43 @@ function renderDetail() {
         <div class="small muted">${esc(n.publisher || "")} · ${n.age_days != null ? n.age_days.toFixed(1) + "d ago" : ""}
         ${n.major ? `<span class="chip ${n.tone === "negative" ? "neg" : n.tone === "positive" ? "pos" : ""}">${esc(n.tone)}: ${esc(n.keywords.join(", "))}</span>` : ""}</div></li>`).join("")}</ul>` : `<div class="small muted">No recent headlines.</div>`}</div>
     </div>
-  </div>`;
+  </div>
+  ${connected() || usingDemo ? `<div class="btns" style="justify-content:center;margin:6px 0 4px"><button class="btn sec small" id="rm-asset" style="color:var(--neg)">Remove ${esc(s.symbol)} from tracked assets</button></div>` : ""}`;
   $("#back").onclick = () => show("overview");
-  $$(".seg button", el).forEach(b => b.onclick = () => { range = +b.dataset.r; renderDetail(); });
+  $$(".seg button", el).forEach(b => b.onclick = () => { range = b.dataset.r; renderDetail(); });
+  $$("[data-tool]", el).forEach(b => b.onclick = () => { TOOLS[b.dataset.tool] = !TOOLS[b.dataset.tool]; LS.set("dca.tools", TOOLS); renderDetail(); });
+  $("#rm-asset") && ($("#rm-asset").onclick = () => removeAsset(s.symbol));
   if (ch) {
-    const k = Math.max(0, ch.dates.length - range), sl = a => a.slice(k);
-    chart($("#c-price"), { dates: sl(ch.dates), series: [{ values: sl(ch.sma200), color: "var(--c-200)", label: "200d" }, { values: sl(ch.sma50), color: "var(--c-50)", label: "50d" }, { values: sl(ch.close), color: "var(--c-close)", label: "close", width: 1.8 }], height: 220 });
-    chart($("#c-macd"), { dates: sl(ch.dates), bars: sl(ch.hist), series: [{ values: sl(ch.macd), color: "var(--c-200)", label: "MACD" }, { values: sl(ch.signal), color: "var(--c-sig)", label: "signal" }], height: 110, fmtY: v => fmt(v, 2) });
+    const long = ["5Y", "10Y"].includes(range) && ch.long?.dates?.length ? ch.long : null;
+    const src = long || ch, npts = long ? (range === "5Y" ? 261 : 522) : { "3M": 66, "6M": 130, "1Y": 260 }[range] || 260;
+    const k = Math.max(0, src.dates.length - npts), sl = a => (a || []).slice(k), dates = sl(src.dates), close = sl(src.close);
+    const hl = [], mk = [];
+    if (TOOLS.fib) {   // Fibonacci retracement of the visible swing
+      let iHi = 0, iLo = 0; close.forEach((v, i) => { if (v == null) return; if (close[iHi] == null || v > close[iHi]) iHi = i; if (close[iLo] == null || v < close[iLo]) iLo = i; });
+      const hi = close[iHi], lo = close[iLo], up = iLo < iHi;
+      [0, .236, .382, .5, .618, .786, 1].forEach(r => { const y = up ? hi - (hi - lo) * r : lo + (hi - lo) * r;
+        hl.push({ y, color: "var(--trim)", dash: r === 0 || r === 1 ? "2 3" : "5 4", label: `${(r * 100).toFixed(1).replace(".0", "")}%  ${fmt(y)}` }); });
+    }
+    let note = long ? "Weekly closes." : "";
+    if (TOOLS.buys) {
+      const txs = (D.tx || []).filter(t => t.symbol === s.symbol && (t.kind === "buy" || t.kind === "sell"));
+      const byI = {};
+      txs.forEach(t => { const i = dates.findIndex(d => d >= t.date); if (i < 0 || (i === 0 && t.date < dates[0])) return;
+        const e = byI[i] ||= { buy: 0, sell: 0, n: 0 }; e[t.kind] += +t.amount || 0; e.n++; });
+      Object.entries(byI).forEach(([i, e]) => { i = +i; if (close[i] == null) return;
+        mk.push({ i, y: close[i], color: e.sell > e.buy ? "var(--neg)" : "var(--fast)", r: 3.5,
+          title: `${e.buy ? "Bought " + eur(e.buy) : ""}${e.buy && e.sell ? " · " : ""}${e.sell ? "Sold " + eur(e.sell) : ""}${e.n > 1 ? ` (${e.n} trades)` : ""}` }); });
+      const pa = D.portfolio?.assets?.find(a => a.symbol === s.symbol && a.open);
+      if (pa && pa.shares > 0 && pa.cost_basis > 0) {
+        const fx = s.price && s.price_eur ? s.price / s.price_eur : 1, avg = pa.cost_basis / pa.shares * fx;
+        hl.unshift({ y: avg, color: "var(--normal)", dash: "6 3", label: `avg cost ${fmt(avg)}${s.currency && s.currency !== "EUR" ? " ≈" : ""}` });
+        if (s.currency && s.currency !== "EUR") note += ` Avg cost converted from € at today's rate.`;
+      }
+      if (!txs.length) note += " No trades recorded for this asset.";
+    }
+    $("#price-note").textContent = note.trim();
+    chart($("#c-price"), { dates, log: TOOLS.log, hlines: hl, markers: mk, series: [{ values: sl(src.sma200), color: "var(--c-200)", label: "200d" }, { values: sl(src.sma50), color: "var(--c-50)", label: "50d" }, { values: close, color: "var(--c-close)", label: "close", width: 1.8 }], height: 240 });
+    chart($("#c-macd"), { dates, bars: sl(src.hist), series: [{ values: sl(src.macd), color: "var(--c-200)", label: "MACD" }, { values: sl(src.signal), color: "var(--c-sig)", label: "signal" }], height: 110, fmtY: v => fmt(v, 2) });
   }
   const h = s.history || [];
   if (h.length > 1) chart($("#c-score"), { dates: h.map(x => x.date), series: [{ values: h.map(x => x.score), color: "var(--normal)", label: "score" }], height: 110,
@@ -648,8 +689,50 @@ function importFlow() {
 }
 
 
+
+/* ================================================================== confirm dialog + asset removal */
+function confirmDialog(title, body, okLabel = "OK", danger = false) {
+  return new Promise(resolve => {
+    $("#modal").style.display = "flex";
+    $("#sheet").innerHTML = `<h2>${esc(title)}</h2><div class="small" style="margin:8px 0 4px">${body}</div>
+      <div class="btns" style="justify-content:flex-end"><button class="btn sec" id="cd-no">Cancel</button><button class="btn" id="cd-yes" ${danger ? 'style="background:var(--neg);color:#fff"' : ""}>${esc(okLabel)}</button></div>`;
+    const done = v => { closeModal(); $("#modal").onclick = null; resolve(v); };
+    $("#cd-no").onclick = () => done(false); $("#cd-yes").onclick = () => done(true);
+    $("#modal").onclick = e => { if (e.target.id === "modal") done(false); };
+    $("#cd-no").focus();
+  });
+}
+async function removeAsset(sym) {
+  const a = (D.settings?.assets || []).find(x => x.symbol === sym) || (DRAFT?.assets || []).find(x => x.symbol === sym);
+  if (!a) return toast(`${sym} not found`);
+  const held = D.signals?.assets?.find(x => x.symbol === sym)?.held_shares;
+  const ok = await confirmDialog(`Remove ${sym}?`,
+    `<b>${esc(a.name || sym)}</b> will no longer get signals, plan reminders or trim alerts.<br><br>
+     Your transactions and holdings stay in the Portfolio${held ? ` (you hold ${fmt(held, 4)} shares)` : ""}. If your broker still runs a savings plan for it, change it there yourself.<br><br>
+     You can add it again any time with <b>+ Add asset</b>.`, "Remove", true);
+  if (!ok) return;
+  try {
+    D.settings = await updateJSON(P.settings, st => { st.assets = st.assets.filter(x => x.symbol !== sym); }, `Remove asset ${sym}`);
+    if (DRAFT) DRAFT.assets = DRAFT.assets.filter(x => x.symbol !== sym);
+    if (D.signals) D.signals.assets = D.signals.assets.filter(x => x.symbol !== sym);
+    toast(`${sym} removed`); show(view === "detail" ? "overview" : view);
+  } catch (e) { toast("Failed: " + e.message, 5000); }
+}
+
 /* ================================================================== backtest */
-let BT;
+let BT, BT_HIDE = LS.get("dca.bthide", ["plain_inv"]);
+function drawBtChart() {
+  const c = BT?.chart || {}, B = BT?.benchmark, on = k => c[k] && !BT_HIDE.includes(k);
+  const series = [
+    ...(on("plain_inv") ? [{ values: c.plain_inv, color: "var(--muted)", label: "invested", dash: "4 3", width: 1.2 }] : []),
+    ...(on("plain") ? [{ values: c.plain, color: "var(--pause)", label: "plain" }] : []),
+    ...(on("benchmark") ? [{ values: c.benchmark, color: "var(--c-50)", label: B?.name || "benchmark" }] : []),
+    ...(on("no_trims") ? [{ values: c.no_trims, color: "var(--trim)", label: "no trims" }] : []),
+    ...(on("signals") ? [{ values: c.signals, color: "var(--c-close)", label: "signals", width: 2 }] : [])];
+  const el = $("#bt-chart"); if (!el) return;
+  if (c.dates?.length > 1 && series.length) chart(el, { dates: c.dates, height: 220, fmtY: v => fmt(v, 0), series });
+  else el.innerHTML = `<div class="small muted" style="padding:20px 0">All lines hidden – tap a legend entry.</div>`;
+}
 async function renderBacktest(force) {
   const el = $("#bt-card"); if (!el) return;
   if (BT === undefined || force) { try { BT = await readJSON("data/backtest.json", null); } catch (e) { BT = null; } }
@@ -664,7 +747,9 @@ async function renderBacktest(force) {
     <div class="scroll"><table class="data" style="margin-top:8px"><tr><th>Strategy</th><th>p.a.</th><th>Multiple</th><th>Max DD</th><th>Invested</th><th>Value</th></tr>
     ${rows.map(([n, v]) => `<tr><td style="white-space:normal">${esc(n)}</td><td class="${v.xirr === best ? "up" : ""}"><b>${pct(v.xirr)}</b></td><td>${v.multiple != null ? fmt(v.multiple, 2) + "×" : "–"}</td><td class="down">${pct(v.max_drawdown, 0)}</td><td>${eur(v.invested)}</td><td>${eur(v.final_value)}</td></tr>`).join("")}</table></div>
     <div id="bt-chart" class="chart" style="margin-top:10px"></div>
-    <div class="legend"><span><i style="background:var(--c-close)"></i>Signals</span><span><i style="background:var(--trim)"></i>No trims</span><span><i style="background:var(--pause)"></i>Plain DCA</span>${B ? `<span><i style="background:var(--c-50)"></i>${esc(B.name)}</span>` : ""}</div>
+    <div class="legend" id="bt-legend">${[["signals", "var(--c-close)", "Signals"], ["no_trims", "var(--trim)", "No trims"], ["plain", "var(--pause)", "Plain DCA"], ["benchmark", "var(--c-50)", B?.name || "Benchmark"], ["plain_inv", "var(--muted)", "Invested (plain)"]]
+      .filter(([k]) => (BT.chart || {})[k]).map(([k, c, l]) => `<span data-s="${k}" class="${BT_HIDE.includes(k) ? "off" : ""}"><i style="background:${c}"></i>${esc(l)}</span>`).join("")}</div>
+    <div class="small muted">Tap a legend entry to show or hide it.</div>
     <h3>Per asset (p.a.)</h3>
     <div class="scroll"><table class="data"><tr><th>Asset</th><th>Plain</th><th>Signals</th><th>No trims</th><th>Trims</th><th>From</th></tr>
     ${(BT.assets || []).map(a => a.skipped ? `<tr><td>${esc(a.symbol)}</td><td colspan="5" class="muted" style="text-align:left">${esc(a.skipped)}</td></tr>` :
@@ -673,12 +758,10 @@ async function renderBacktest(force) {
       <li><b>Multiple</b> = final value ÷ money invested; <b>p.a.</b> = money-weighted annual return (XIRR). Strategies invest different amounts, so compare these, not the € values.</li>
       ${(BT.notes || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul></details>
     <div class="small" id="bt-status"></div></div>`;
-  const c = BT.chart || {};
-  if (c.dates?.length > 1) chart($("#bt-chart"), { dates: c.dates, height: 220, fmtY: v => fmt(v, 0), series: [
-    ...(c.plain ? [{ values: c.plain, color: "var(--pause)", label: "plain" }] : []),
-    ...(c.benchmark ? [{ values: c.benchmark, color: "var(--c-50)", label: B?.name || "benchmark" }] : []),
-    ...(c.no_trims ? [{ values: c.no_trims, color: "var(--trim)", label: "no trims" }] : []),
-    ...(c.signals ? [{ values: c.signals, color: "var(--c-close)", label: "signals", width: 2 }] : [])] });
+  drawBtChart();
+  $$("#bt-legend [data-s]").forEach(sp => sp.onclick = () => { const k = sp.dataset.s;
+    BT_HIDE = BT_HIDE.includes(k) ? BT_HIDE.filter(x => x !== k) : [...BT_HIDE, k]; LS.set("dca.bthide", BT_HIDE);
+    sp.classList.toggle("off", BT_HIDE.includes(k)); drawBtChart(); });
   bindBt();
 }
 function bindBt() {
@@ -866,7 +949,14 @@ function renderSettings() {
     if (i.type === "number") v = v === "" ? null : +v; if (key === "symbol") v = v.toUpperCase(); if (key === "benchmark" && !v) v = null; if (i.dataset.boolsel) v = v === "true";
     setP(DRAFT.assets[+ix], key, v); dirtyMark();
   });
-  $$("[data-del]", el).forEach(b => b.onclick = () => { DRAFT.assets.splice(+b.dataset.del, 1); renderSettings(); });
+  $$("[data-del]", el).forEach(b => b.onclick = async () => {
+    const a = DRAFT.assets[+b.dataset.del];
+    if (!a.symbol || !(D.settings?.assets || []).some(x => x.symbol === a.symbol)) {   // new, unsaved row
+      if (await confirmDialog("Remove this row?", "This asset hasn't been saved yet.", "Remove", true)) { DRAFT.assets.splice(+b.dataset.del, 1); renderSettings(); }
+      return;
+    }
+    removeAsset(a.symbol);
+  });
   $("#adda").onclick = addAssetFlow;
   $("#addbroker").onclick = () => { const n = $("#newbroker").value.trim(); if (!n) return toast("Enter a broker name");
     const key = n.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20) || "broker"; if (DRAFT.brokers[key]) return toast("Broker exists");

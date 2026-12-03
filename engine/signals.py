@@ -722,16 +722,27 @@ def changelog(n=5):
 
 
 # --------------------------------------------------------------------------- notifications
+DATA_DIR = None   # set in main(); used for built-in web push (push.json)
+
+
 def notify(title, message, tags=None, priority=3, hash_=""):
+    dash = os.environ.get("DASHBOARD_URL") or "https://cmark23.github.io/dca-signals-app/"
+    url = dash.rstrip("/") + "/" + (f"#{hash_}" if hash_ else "")
+    n_web = 0
+    if DATA_DIR is not None:
+        try:
+            import webpush
+            n_web = webpush.send_all(DATA_DIR, title, message, url, tag=hash_ or "dca", priority=priority)
+        except Exception as e:
+            log(f"web push failed: {e}")
     topic = os.environ.get("NTFY_TOPIC")
     if not topic:
-        log("NTFY_TOPIC not set - notification skipped:\n" + title + "\n" + message)
+        if not n_web:
+            log("No notification channel (no app devices, no NTFY_TOPIC) - skipped:\n" + title + "\n" + message)
         return
     import requests
     payload = {"topic": topic, "title": title, "message": message, "tags": tags or [], "priority": priority}
-    dash = os.environ.get("DASHBOARD_URL")
     if dash:
-        url = dash.rstrip("/") + "/" + (f"#{hash_}" if hash_ else "")
         payload["click"] = url
         payload["actions"] = [{"action": "view", "label": "Open To do" if hash_ == "todo" else "Open dashboard",
                                "url": url, "clear": True}]
@@ -943,6 +954,23 @@ def main():
     data = Path(args.data_dir).resolve()
     data.mkdir(parents=True, exist_ok=True)
     F = lambda n: data / n  # noqa: E731
+    global DATA_DIR
+    if not quiet:
+        DATA_DIR = data
+
+    # ---- test push requested from the app (data/run_request.json {"test_push": "<id>", "only": "test_push"})
+    req = load_json(F("run_request.json"), {}) or {}
+    if req.get("test_push") and not quiet:
+        st = load_json(F("state.json"), {}) or {}
+        if st.get("test_push_id") != req["test_push"]:
+            notify("DCA Signals: test notification ✅",
+                   "Notifications work on this device. You'll get a push when an action is required.",
+                   tags=["white_check_mark"], priority=3, hash_="connect")
+            st["test_push_id"] = req["test_push"]
+            save_json(F("state.json"), st)
+        if req.get("only") == "test_push":
+            log("Test push only - skipping the signal run.")
+            return
 
     raw = load_json(F("settings.json"), None)
     fresh = raw is None

@@ -15,7 +15,7 @@ for attempt in 1 2 3 4; do
   cp "$DATA/todo.json" /tmp/todo.ours.json 2>/dev/null || echo "[]" > /tmp/todo.ours.json
   git show "origin/$BRANCH:$DATA/todo.json" > /tmp/todo.theirs.json 2>/dev/null || echo "[]" > /tmp/todo.theirs.json
   git reset -q --soft "origin/$BRANCH"
-  for f in settings.json transactions.json; do
+  for f in settings.json transactions.json push.json; do
     git checkout "origin/$BRANCH" -- "$DATA/$f" 2>/dev/null || true
   done
   python "$ENGINE/engine/merge_todo.py" /tmp/todo.ours.json /tmp/todo.theirs.json > "$DATA/todo.json"

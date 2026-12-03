@@ -10,7 +10,7 @@
 <title>DCA Signals</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{
   --bg:#f5f6f8;--card:#fff;--ink:#14181f;--muted:#5d6675;--line:#e3e6eb;--soft:#eef0f3;
@@ -149,7 +149,7 @@ button.chip.tool.on{background:var(--ink);color:var(--bg);border-color:var(--ink
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.4.2";
+const DASH_VERSION = "2.5.0";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -226,7 +226,7 @@ async function load() {
     $("#banners").innerHTML = ""; $("#asof").textContent = "not connected"; updateBadge(); render(); return;
   }
   try {
-    const [signals, settings] = await Promise.all([readJSON(P.signals), readJSON(P.settings)]);
+    const [signals, settings] = await Promise.all([readJSON(P.signals, null), readJSON(P.settings, null)]);
     const [portfolio, todo, tx] = await Promise.all([readJSON(P.portfolio, { has_data: false }), readJSON(P.todo, []), readJSON(P.tx, [])]);
     D = { signals, settings, portfolio, todo, tx };
     LS.set("dca.cache2", D);
@@ -331,11 +331,13 @@ function nextRunText() {
 }
 function renderOverview() {
   const el = $("#v-overview"), S = D.signals;
-  if (!S) { el.innerHTML = `<div class="card"><h2>Welcome to DCA Signals</h2>
-    <p class="small">This app shows buy/slow/trim signals for your savings plans, your portfolio performance and a To do list. Your data lives in your own <b>private</b> GitHub repository – this page only displays it.</p>
-    <ol class="small reasons"><li>New here? Follow the <a href="${SETUP_URL}" target="_blank" rel="noopener">setup guide</a> (about 15 minutes, or let an AI assistant guide you).</li>
-    <li>Already set up? Open <b>Connect</b> and enter your GitHub user, repository and token.</li></ol>
-    <div class="btns"><a class="btn" href="${SETUP_URL}" target="_blank" rel="noopener" style="text-decoration:none">Setup guide</a><button class="btn sec" onclick="show('connect')">Connect</button></div></div>`; return; }
+  if (!connected() || (WZ.step < 6 && !(D.settings?.assets || []).length)) { renderWizard(el); return; }
+  if (!S) { el.innerHTML = `<div class="card"><h2>Waiting for the first run</h2>
+    <p class="small">Your repository <b>${esc(conn.owner + "/" + conn.repo)}</b> is set up. The engine computes the first signals in ~3 minutes after a run starts (and every weekday evening).</p>
+    <div class="small muted" id="runstate">checking…</div>
+    <div class="btns"><button class="btn" onclick="load()">Refresh</button><button class="btn sec" onclick="requestRun().then(()=>toast('Run started – ~3 min'))">Start a run</button><button class="btn sec" onclick="show('settings')">Triggers</button></div></div>`;
+    latestRun().then(r => { const x = $("#runstate"); if (x) x.innerHTML = r ? `Last run: <b>${esc(r.status === "completed" ? r.conclusion : r.status)}</b> · ${new Date(r.created_at).toLocaleString()} · <a href="${esc(r.html_url)}" target="_blank" rel="noopener">log</a>` : "No run yet."; });
+    return; }
   const m = S.market, assets = S.assets || [], buys = assets.filter(a => a.mode === "buy");
   const total = buys.reduce((a, s) => a + (s.amount || 0), 0), base = buys.reduce((a, s) => a + (s.base_amount || 0), 0);
   const openTodos = (D.todo || []).filter(t => t.status === "open");
@@ -989,6 +991,234 @@ async function saveSettings(run) {
   } catch (e) { toast("Save failed: " + e.message, 5000); }
 }
 
+/* ================================================================== setup wizard + built-in notifications */
+const APP_BASE = location.origin + location.pathname.replace(/[^/]*$/, "");
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android phone" : /Windows/.test(u) ? "Windows PC" : /Mac/.test(u) ? "Mac" : "Browser"; };
+let WZ = LS.get("dca.wiz", { step: 1, owner: "", repo: "dca-signals" });
+const saveWZ = () => LS.set("dca.wiz", WZ);
+
+/* --- GitHub links with everything pre-filled */
+const newRepoURL = () => `https://github.com/new?name=${encodeURIComponent(WZ.repo || "dca-signals")}&visibility=private&description=${encodeURIComponent("My private data for the DCA Signals app")}`;
+const tokenURL = owner => "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
+  name: "DCA Signals app", description: "Lets the DCA Signals app read and update my private dca-signals repository.",
+  expires_in: "366", contents: "write", actions: "write", workflows: "write", ...(owner ? { target_name: owner } : {}) }).toString();
+
+/* --- install the starter files into the user's repo (skips files that already exist) */
+async function installStarter(log) {
+  const r = await fetch(APP_BASE + "starter.json?t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error("Could not load the starter files from the app (" + r.status + ")");
+  const kit = await r.json(); let made = 0;
+  for (const [path, text] of Object.entries(kit.files)) {
+    let exists = false;
+    try { await gh(`/contents/${path}?ref=${ref()}`); exists = true; } catch (e) { if (e.status !== 404) throw e; }
+    if (exists) { log(`✓ ${path} (already there)`); continue; }
+    try {
+      await gh(`/contents/${path}`, { method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: `Setup: add ${path}`, content: b64enc(text), branch: conn.branch }) });
+      made++; log(`✓ ${path}`);
+    } catch (e) {
+      if (path.startsWith(".github/") && (e.status === 403 || e.status === 404))
+        throw new Error(`GitHub refused to add ${path}. The access key needs “Workflows: Read and write” – create it again with the button in step 2.`);
+      throw e;
+    }
+  }
+  return made;
+}
+async function requestRun(extra = {}) {
+  return updateJSON("data/run_request.json", () => ({ requested: new Date().toISOString(), by: deviceName(), ...extra }), extra.only ? "App: test notification" : "App: run request", {});
+}
+async function latestRun() {
+  try { const j = await (await gh(`/actions/runs?per_page=1`)).json(); return j.workflow_runs?.[0] || null; } catch (e) { return null; }
+}
+
+/* --- Web Push: one VAPID key pair per data repo (kept in the private repo), one subscription per device */
+async function ensureVapid() {
+  const cur = await readJSON("data/push.json", {});
+  if (cur?.vapid?.public) return cur.vapid;
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
+  const v = { public: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), private: jwk.d, subject: location.origin, created: today() };
+  const saved = await updateJSON("data/push.json", c => { c = c || {}; if (!c.vapid?.public) c.vapid = v; c.subscriptions = c.subscriptions || []; return c; }, "App: create notification keys", {});
+  return saved.vapid;
+}
+async function currentSub() {
+  if (!pushSupported()) return null;
+  const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null;
+}
+async function enablePush(name) {
+  if (!pushSupported()) throw new Error(isIOS() && !standalone() ? "On iPhone/iPad, first add this app to your Home Screen (Share → Add to Home Screen) and open it from there." : "This browser doesn't support notifications.");
+  if (!connected()) throw new Error("Connect your repository first.");
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") throw new Error("Notifications were blocked. Allow them for this site in the browser/phone settings and try again.");
+  if (!navigator.serviceWorker.controller) await navigator.serviceWorker.register("sw.js");
+  const reg = await navigator.serviceWorker.ready;
+  const vapid = await ensureVapid();
+  let sub = await reg.pushManager.getSubscription();
+  if (sub) { const k = sub.options?.applicationServerKey; if (k && b64u(k) !== vapid.public) { await sub.unsubscribe(); sub = null; } }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(vapid.public) });
+  const j = sub.toJSON();
+  await updateJSON("data/push.json", c => {
+    c = c || {}; c.vapid = c.vapid || vapid; c.subscriptions = (c.subscriptions || []).filter(x => x.endpoint !== j.endpoint);
+    c.subscriptions.push({ endpoint: j.endpoint, keys: j.keys, device: name || deviceName(), added: today() }); return c;
+  }, "App: add notification device", {});
+  LS.set("dca.pushdev", j.endpoint);
+  return true;
+}
+async function disablePush(endpoint) {
+  const sub = await currentSub();
+  if (sub && (!endpoint || sub.endpoint === endpoint)) { endpoint = sub.endpoint; await sub.unsubscribe().catch(() => {}); }
+  await updateJSON("data/push.json", c => { c = c || {}; c.subscriptions = (c.subscriptions || []).filter(x => x.endpoint !== endpoint); return c; }, "App: remove notification device", {});
+}
+async function testPush() {
+  await requestRun({ test_push: uid(), only: "test_push" });
+  toast("Test sent to GitHub – the notification arrives in about 1–2 minutes.", 5000);
+}
+
+/* --- link another device (connection travels in the URL #fragment, which is never sent to a server) */
+const linkFor = () => APP_BASE + "#link=" + b64u(new TextEncoder().encode(JSON.stringify({ o: conn.owner, r: conn.repo, b: conn.branch, t: conn.token })));
+function acceptLink(text) {
+  const m = String(text || "").match(/#link=([A-Za-z0-9_-]+)/); if (!m) return false;
+  try { const j = JSON.parse(new TextDecoder().decode(unb64u(m[1]))); conn = { owner: j.o, repo: j.r, branch: j.b || "main", token: j.t }; LS.set("dca.conn2", conn); WZ.step = 4; saveWZ(); return true; }
+  catch (e) { return false; }
+}
+function loadQR() {
+  return window.qrcode ? Promise.resolve() : new Promise((ok, bad) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+}
+async function linkDeviceDialog() {
+  const link = linkFor();
+  $("#sheet").innerHTML = `<h2>Connect another device</h2>
+    <p class="small">Scan this with your phone camera (or copy the link to the other device). It opens the app already connected to <b>${esc(conn.owner + "/" + conn.repo)}</b>.</p>
+    <div id="qr" style="background:#fff;padding:12px;border-radius:12px;max-width:260px;margin:8px auto"><div class="small muted" style="color:#555">loading QR…</div></div>
+    <p class="small down">The code contains your access key – only show it to your own devices.</p>
+    <p class="small muted">iPhone: open the link in Safari, then Share → <b>Add to Home Screen</b>, open the app from the icon and paste the same link in <b>Connect → Paste link</b> (iOS keeps the home-screen app separate from Safari).</p>
+    <div class="btns"><button class="btn sec" id="lk-copy">Copy link</button><button class="btn" onclick="closeModal()">Done</button></div>`;
+  $("#modal").style.display = "flex";
+  $("#lk-copy").onclick = () => navigator.clipboard.writeText(link).then(() => toast("Link copied"), () => prompt("Copy this link:", link));
+  try { await loadQR(); const q = qrcode(0, "M"); q.addData(link); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+  catch (e) { $("#qr").innerHTML = `<div class="small" style="color:#555">QR code unavailable offline – use “Copy link”.</div>`; }
+}
+
+/* --- notifications card (Connect tab and wizard step 4) */
+async function pushCardHTML() {
+  if (!connected() || usingDemo) return "";
+  let cfg = {}, sub = null; try { cfg = await readJSON("data/push.json", {}); sub = await currentSub(); } catch (e) {}
+  const devs = cfg?.subscriptions || [], mine = sub && devs.some(d => d.endpoint === sub.endpoint);
+  const hint = !pushSupported() ? (isIOS() && !standalone() ? "On iPhone/iPad: Share → <b>Add to Home Screen</b>, open the app from the icon, then enable here." : "This browser can't receive notifications – use Chrome, Edge, Firefox or Safari.")
+    : Notification.permission === "denied" ? "Notifications are blocked for this site – allow them in the browser/phone settings." : "";
+  return `<div class="card" id="pushcard"><h2>Notifications</h2>
+    <div class="small muted">Pushes come straight from your engine run – no extra app needed. Enable them on every device you want alerts on.</div>
+    <div class="row" style="margin-top:10px"><div class="grow"><b>This device</b><div class="small ${mine ? "up" : "muted"}">${mine ? "✓ receives notifications" : "not enabled"}</div></div>
+      ${mine ? `<button class="btn sec small" id="p-off">Turn off</button>` : `<button class="btn small" id="p-on" ${pushSupported() ? "" : "disabled"}>Enable</button>`}</div>
+    ${hint ? `<div class="small" style="margin-top:6px">${hint}</div>` : ""}
+    ${devs.length ? `<div class="small muted" style="margin-top:12px">Devices (${devs.length})</div>${devs.map((d, i) => `<div class="row small" style="padding:5px 0;border-top:1px solid var(--line)"><span class="grow">${esc(d.device || "Device")}${sub && d.endpoint === sub.endpoint ? " <span class='chip'>this one</span>" : ""} <span class="muted">· since ${esc(d.added || "?")}</span></span><button class="iconbtn" data-rmdev="${i}" aria-label="Remove device">×</button></div>`).join("")}` : ""}
+    <div class="btns">${devs.length ? `<button class="btn sec" id="p-test">Send test notification</button>` : ""}<button class="btn sec" id="p-link">Connect another device</button></div></div>`;
+}
+function bindPushCard(after) {
+  const busy = (b, t) => { if (b) { b.disabled = true; b.textContent = t; } };
+  $("#p-on") && ($("#p-on").onclick = async e => { busy(e.target, "Enabling…"); try { await enablePush(); toast("Notifications enabled on this device"); } catch (er) { toast(er.message, 7000); } after(); });
+  $("#p-off") && ($("#p-off").onclick = async e => { busy(e.target, "…"); try { await disablePush(); toast("Turned off on this device"); } catch (er) { toast(er.message, 5000); } after(); });
+  $("#p-test") && ($("#p-test").onclick = async e => { busy(e.target, "Sending…"); try { await testPush(); } catch (er) { toast(er.message, 5000); } e.target.disabled = false; e.target.textContent = "Send test notification"; });
+  $("#p-link") && ($("#p-link").onclick = linkDeviceDialog);
+  $$("[data-rmdev]").forEach(b => b.onclick = async () => {
+    const cfg = await readJSON("data/push.json", {}); const d = cfg.subscriptions?.[+b.dataset.rmdev]; if (!d) return;
+    if (!(await confirmDialog("Remove device?", `${esc(d.device || "This device")} will no longer receive notifications.`, "Remove", true))) return;
+    try { await disablePush(d.endpoint); toast("Device removed"); } catch (er) { toast(er.message, 5000); } after();
+  });
+}
+
+/* --- the wizard */
+const WSTEPS = ["Private repository", "Access key", "Install", "Notifications", "First assets"];
+function wizHead(n) {
+  return `<div class="small muted" style="margin-bottom:6px">Setup · step ${n} of ${WSTEPS.length}</div>
+    <div style="display:flex;gap:4px;margin-bottom:12px">${WSTEPS.map((s, i) => `<i title="${s}" style="flex:1;height:4px;border-radius:2px;background:${i < n ? "var(--normal)" : "var(--soft)"}"></i>`).join("")}</div>`;
+}
+function wizGo(n) { WZ.step = n; saveWZ(); renderOverview(); window.scrollTo(0, 0); }
+function renderWizard(el) {
+  if (connected() && WZ.step < 3) WZ.step = 3;
+  const n = WZ.step || 1;
+  const back = n > 1 ? `<button class="btn sec" id="w-back">Back</button>` : "";
+  let body = "";
+  if (n === 1) body = `<h2>Welcome to DCA Signals</h2>
+    <p class="small">Buy faster, slow down, pause or trim – signals for your savings plans, your portfolio performance and a to-do list with push notifications. It's free: your data lives in <b>your own private GitHub repository</b> and the calculations run there every weekday evening. This page only displays it.</p>
+    ${isIOS() && !standalone() ? `<div class="banner ev small">On iPhone/iPad: tap Share → <b>Add to Home Screen</b> first and run the setup from the new icon – notifications only work there.</div>` : ""}
+    <p class="small"><b>1.</b> You need a free GitHub account – <a href="https://github.com/signup" target="_blank" rel="noopener">sign up</a> if you don't have one.<br>
+    <b>2.</b> Create your private data repository (the form opens pre-filled – just keep <b>Private</b> and press <b>Create repository</b>).</p>
+    <label class="f"><span>Your GitHub username</span><input type="text" id="w-owner" value="${esc(WZ.owner)}" autocapitalize="off" autocomplete="username" placeholder="e.g. jane-doe"></label>
+    <label class="f"><span>Repository name</span><input type="text" id="w-repo" value="${esc(WZ.repo || "dca-signals")}" autocapitalize="off"></label>
+    <div class="btns"><a class="btn sec" id="w-new" href="${newRepoURL()}" target="_blank" rel="noopener" style="text-decoration:none">Create repository on GitHub ↗</a><button class="btn" id="w-next">I've created it →</button></div>
+    <p class="small muted" style="margin-top:14px">Already set up on another device? <a href="#" id="w-haveit">Connect an existing repository</a>.</p>`;
+  if (n === 2) body = `<h2>Give the app an access key</h2>
+    <p class="small">The app needs a key that can read and update <b>only</b> ${esc(WZ.owner)}/${esc(WZ.repo)}. The GitHub form opens with name, expiry (1 year) and permissions already filled in.</p>
+    <ol class="small reasons"><li>Press the button below.</li><li>Under <b>Repository access</b> choose <b>Only select repositories</b> → pick <b>${esc(WZ.repo)}</b>.</li><li>Scroll down and press <b>Generate token</b>, then copy it.</li><li>Paste it here. It is stored only in this browser – never send it to anyone.</li></ol>
+    <div class="btns"><a class="btn sec" href="${esc(tokenURL(WZ.owner))}" target="_blank" rel="noopener" style="text-decoration:none">Create access key on GitHub ↗</a></div>
+    <label class="f" style="margin-top:10px"><span>Access key<small>starts with github_pat_</small></span><input type="password" id="w-token" autocomplete="off" placeholder="github_pat_…"></label>
+    <div id="w-msg" class="small"></div>
+    <div class="btns">${back}<button class="btn" id="w-check">Check & continue →</button></div>`;
+  if (n === 3) body = `<h2>Install & first run</h2>
+    <p class="small">Connected to <b>${esc(conn.owner)}/${esc(conn.repo)}</b>. The app now adds the engine workflow and your empty settings to the repository and starts the first run (≈3 min). You can continue meanwhile.</p>
+    <pre id="w-log" class="small" style="white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:10px;min-height:40px;margin:10px 0">${esc(WZ.installed ? "✓ installed" : "")}</pre>
+    <div class="btns">${WZ.installed ? `<button class="btn sec" id="w-install">Check again</button><button class="btn" id="w-next">Continue →</button>` : `<button class="btn" id="w-install">Install</button>`}</div>`;
+  if (n === 4) body = `<h2>Notifications</h2>
+    <p class="small">Get a push when there's something to do – a plan change before your broker's next savings run, a trim, or a buy to confirm. Do this on your phone too (step 5 shows how to connect it).</p>
+    <div id="w-push"><div class="small muted">loading…</div></div>
+    <p class="small muted">Prefer the ntfy app? That still works – see the <a href="${SETUP_URL}" target="_blank" rel="noopener">setup guide</a>.</p>
+    <div class="btns">${back}<button class="btn" id="w-next">Continue →</button></div>`;
+  if (n === 5) body = `<h2>Add your first assets</h2>
+    <p class="small">Search by name, ticker or ISIN (e.g. “Alphabet”, “NVDA”, an MSCI World ETF) and set your monthly amount and broker. Defaults for signals and triggers are already sensible – fine-tune later under <b>Triggers</b>.</p>
+    <ul class="small reasons"><li>Import your past buys under <b>Portfolio → Import CSV</b> to track performance.</li><li>Use <b>Connect → Connect another device</b> to open the app on your phone with one scan.</li></ul>
+    <div class="btns">${back}<button class="btn" id="w-add">Add an asset</button><button class="btn sec" id="w-done">Finish</button></div>`;
+  el.innerHTML = `<div class="card">${wizHead(n)}${body}</div>`;
+  $("#w-back") && ($("#w-back").onclick = () => wizGo(n - 1));
+  if (n === 1) {
+    const sync = () => { WZ.owner = $("#w-owner").value.trim().replace(/^@/, ""); WZ.repo = $("#w-repo").value.trim() || "dca-signals"; saveWZ(); $("#w-new").href = newRepoURL(); };
+    $("#w-owner").oninput = sync; $("#w-repo").oninput = sync;
+    $("#w-next").onclick = () => { sync(); if (!WZ.owner) return toast("Enter your GitHub username"); wizGo(2); };
+    $("#w-haveit").onclick = e => { e.preventDefault(); show("connect"); };
+  }
+  if (n === 2) $("#w-check").onclick = async () => {
+    const tok = $("#w-token").value.trim(), msg = $("#w-msg");
+    if (!/^(github_pat_|ghp_)/.test(tok)) { msg.innerHTML = `<span class="down">That doesn't look like a GitHub access key.</span>`; return; }
+    msg.textContent = "Checking…";
+    const prev = conn; conn = { owner: WZ.owner, repo: WZ.repo, branch: "main", token: tok };
+    try {
+      const repo = await (await gh("")).json();
+      if (!repo.private) { conn = prev; msg.innerHTML = `<span class="down">${esc(WZ.repo)} is <b>public</b>. Make it private first (GitHub → Settings → Danger zone → Change visibility), then check again.</span>`; return; }
+      if (repo.permissions && !repo.permissions.push) { conn = prev; msg.innerHTML = `<span class="down">The key can read but not write. Create it again with the button above (Contents: Read and write).</span>`; return; }
+      conn.branch = repo.default_branch || "main"; LS.set("dca.conn2", conn); WZ.step = 3; saveWZ(); load();
+    } catch (e) {
+      conn = prev;
+      msg.innerHTML = `<span class="down">${e.status === 401 ? "GitHub rejected the key – copy it again." : e.status === 404 ? `Can't see ${esc(WZ.owner)}/${esc(WZ.repo)} with this key. Check the username/repository name and that you picked this repository under “Repository access”.` : esc(e.message)}</span>`;
+    }
+  };
+  if (n === 3) $("#w-install").onclick = async e => {
+    const lg = $("#w-log"), log = t => { lg.textContent += (lg.textContent ? "\n" : "") + t; };
+    e.target.disabled = true; lg.textContent = "";
+    try {
+      await installStarter(log);
+      const has = await readJSON(P.signals, null).catch(() => null);
+      if (!has) { await requestRun(); log("▶ first run started (≈3 min) – you can continue"); }
+      else log("✓ data already there");
+      WZ.installed = true; saveWZ();
+      e.target.outerHTML = `<button class="btn" id="w-next">Continue →</button>`; $("#w-next").onclick = () => wizGo(4);
+    } catch (er) { log("✗ " + er.message); e.target.disabled = false; e.target.textContent = "Try again"; }
+  };
+  if (n === 3 && $("#w-next")) $("#w-next").onclick = () => wizGo(4);
+  if (n === 4) {
+    $("#w-next").onclick = () => wizGo(5);
+    const fill = async () => { $("#w-push").innerHTML = (await pushCardHTML()).replace(/^<div class="card" id="pushcard"><h2>Notifications<\/h2>/, "<div>"); bindPushCard(fill); };
+    fill();
+  }
+  if (n === 5) {
+    $("#w-add").onclick = async () => { WZ.step = 6; saveWZ(); await load(); show("settings"); setTimeout(() => typeof addAssetFlow === "function" && addAssetFlow(), 50); };
+    $("#w-done").onclick = async () => { WZ.step = 6; saveWZ(); await load(); show("overview"); };
+  }
+}
+
 /* ================================================================== connect */
 async function dispatch(summary) {
   try { await gh(`/actions/workflows/signals.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: conn.branch, inputs: { summary: summary ? "true" : "false" } }) }); toast("Run started – results in ~3 min, then press ↻"); }
@@ -1002,9 +1232,13 @@ function renderConnect() {
     <label class="f"><span>Owner</span><input type="text" id="c-owner" value="${esc(conn.owner)}" autocapitalize="off"></label>
     <label class="f"><span>Repository</span><input type="text" id="c-repo" value="${esc(conn.repo)}" autocapitalize="off"></label>
     <label class="f"><span>Branch</span><input type="text" id="c-branch" value="${esc(conn.branch || "main")}" autocapitalize="off"></label>
-    <label class="f"><span>Token<small>fine-grained, repo ${esc(conn.repo || "dca-signals")} only: Contents + Actions read/write</small></span><input type="password" id="c-token" value="${esc(conn.token)}" autocomplete="off"></label>
+    <label class="f"><span>Token<small>fine-grained, repo ${esc(conn.repo || "dca-signals")} only: Contents, Actions, Workflows read/write</small></span><input type="password" id="c-token" value="${esc(conn.token)}" autocomplete="off"></label>
     ${exp ? `<div class="small ${((new Date(exp) - new Date()) / 864e5) < 14 ? "down" : "muted"}">Token expires ${esc(exp)}</div>` : ""}
-    <div class="btns"><button class="btn" id="c-save">Save & reload</button><button class="btn sec" id="c-clear">Disconnect</button></div></div>
+    <div class="btns"><button class="btn" id="c-save">Save & reload</button><button class="btn sec" id="c-clear">Disconnect</button>${connected() ? "" : `<button class="btn sec" id="c-wiz">Setup wizard</button>`}</div>
+    <details style="margin-top:12px"><summary class="small">Paste link from another device</summary>
+      <div class="small muted" style="margin:6px 0">On a connected device: Connect → <b>Connect another device</b> → Copy link.</div>
+      <div class="row"><input type="text" id="c-link" placeholder="https://…#link=…" autocapitalize="off" class="grow"><button class="btn small" id="c-linkgo">Use</button></div></details></div>
+  <div id="c-push"></div>
   <div class="card"><h2>Run</h2><div class="small muted">Runs automatically Mon–Fri 22:30. Manual runs take ~3 minutes.</div>
     <div class="btns"><button class="btn" id="run" ${connected() ? "" : "disabled"}>Run now</button><button class="btn sec" id="run-sum" ${connected() ? "" : "disabled"}>Run + summary push</button></div></div>
   <div class="card small"><h2>Version</h2>
@@ -1013,15 +1247,20 @@ function renderConnect() {
   $("#c-save").onclick = () => { conn = { owner: $("#c-owner").value.trim(), repo: $("#c-repo").value.trim(), branch: $("#c-branch").value.trim() || "main", token: $("#c-token").value.trim() }; LS.set("dca.conn2", conn); toast("Saved"); load(); };
   $("#c-clear").onclick = () => { conn = { owner: "", repo: "", branch: "main", token: "" }; LS.set("dca.conn2", conn); load(); };
   $("#run").onclick = () => dispatch(false); $("#run-sum").onclick = () => dispatch(true);
+  $("#c-wiz") && ($("#c-wiz").onclick = () => { WZ.step = 1; saveWZ(); show("overview"); });
+  $("#c-linkgo").onclick = () => { if (acceptLink($("#c-link").value)) { toast("Connected"); load().then(() => show("connect")); } else toast("That isn't a valid link", 4000); };
+  const fillPush = async () => { const h = await pushCardHTML(); const box = $("#c-push"); if (box && view === "connect") { box.innerHTML = h; bindPushCard(fillPush); } };
+  fillPush();
 }
 
 /* ================================================================== boot */
 $$("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
 $("#refresh").onclick = load;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
-window.addEventListener("hashchange", () => show(location.hash.slice(1) || "overview", false));
+window.addEventListener("hashchange", () => { if (location.hash.startsWith("#link=")) { if (acceptLink(location.hash)) { history.replaceState(null, "", location.pathname); load(); } return; } show(location.hash.slice(1) || "overview", false); });
 let rt, lastW = innerWidth; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lastW) < 40 || $("#txform")?.innerHTML || view === "settings") return; lastW = innerWidth; render(); }, 200); });
 if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} }
+if (location.hash.startsWith("#link=")) { const ok = acceptLink(location.hash); history.replaceState(null, "", location.pathname); if (ok) setTimeout(() => toast("Connected – enable notifications for this device"), 800); }
 view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
 load().then(() => show(view, false));
 

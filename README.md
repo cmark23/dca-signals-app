@@ -3,13 +3,14 @@
 Signals for your savings plans – **buy faster, slow down, pause or trim** – plus portfolio tracking and a To do list, with push notifications only when you need to act.
 
 - **App:** https://cmark23.github.io/dca-signals-app/
-- **Set up your own copy:** [SETUP.md](SETUP.md) (≈15 min) or let an AI assistant guide you: [AGENT_SETUP.md](AGENT_SETUP.md)
+- **Set up your own copy:** open the app and follow the setup wizard (≈5 min), or use [SETUP.md](SETUP.md) or let an AI assistant guide you: [AGENT_SETUP.md](AGENT_SETUP.md)
 - **Your data stays in your own private repository.** This repository contains only code.
 
 ## What's in here
 | Path | What |
 |---|---|
-| `index.html`, `sw.js`, `manifest.webmanifest`, `icon.svg` | The app (GitHub Pages) |
+| `index.html`, `sw.js`, `manifest.webmanifest`, icons | The app (GitHub Pages, installable, with built-in push notifications) |
+| `starter.json` | Starter files the setup wizard writes into a new user's private repository |
 | `action.yml`, `engine/` | The engine, used by your repo as `cmark23/dca-signals-app@v2` |
 | `search/` | Symbol search action (`cmark23/dca-signals-app/search@v2`) |
 | `starter/` | Files for your own data repository · also as [starter.zip](https://cmark23.github.io/dca-signals-app/starter.zip) |

@@ -48,7 +48,14 @@ runs:
         ENGINE: ${{ github.action_path }}
       run: bash "$ENGINE/scripts/commit_results.sh"
 
-    - name: Report failure
+    - name: Report failure (app push)
+      if: failure()
+      shell: bash
+      env:
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: python "${{ github.action_path }}/engine/webpush.py" --data-dir "${{ inputs.data-dir }}" --title "DCA run failed" --message "The signal run failed. Tap to see the log." --url "$RUN_URL" || true
+
+    - name: Report failure (ntfy)
       if: failure() && inputs.ntfy-topic != ''
       shell: bash
       env:

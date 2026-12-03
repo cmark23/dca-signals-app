@@ -5,8 +5,18 @@ DCA Signals watches your savings plans (stocks, ETFs, crypto …) and tells you 
 - **App:** https://cmark23.github.io/dca-signals-app/ (phone and PC, always the latest version)
 - **Your data:** stays in **your own private GitHub repository**. Nobody else can see it, including the author of the app.
 - **Updates:** automatic. You never need to reinstall anything.
-- **Cost:** free (GitHub free account, ntfy app).
-- **Time:** about 15 minutes.
+- **Cost:** free (GitHub free account). Notifications come straight from the app – no extra app needed.
+- **Time:** about 5 minutes with the setup wizard.
+
+## Fastest way: the setup wizard (recommended)
+Open **https://cmark23.github.io/dca-signals-app/** (on iPhone/iPad: Share → *Add to Home Screen* first and open it from the icon) and follow the 5 steps:
+1. **Private repository** – the GitHub form opens pre-filled; keep *Private* and press *Create repository*.
+2. **Access key** – the GitHub form opens pre-filled (1 year, Contents/Actions/Workflows read and write); choose *Only select repositories → dca-signals*, generate, paste it into the app.
+3. **Install** – the app adds the workflow files and settings to your repository and starts the first run.
+4. **Notifications** – tap *Enable* on this device. Then use *Connect another device* to open the app on your phone with one QR scan and enable it there too.
+5. **First assets** – search and add your savings plans.
+
+The manual steps below do the same by hand.
 
 > Prefer to be guided? Copy the prompt in [AGENT_SETUP.md](AGENT_SETUP.md) into an AI assistant (e.g. Claude) and it will walk you through every step.
 
@@ -16,7 +26,7 @@ This is a decision-support tool for your own savings plans, not investment advic
 
 ## What you need
 - A **GitHub account**. Create one free at https://github.com/signup.
-- The **ntfy** app on your phone (App Store / Google Play) for notifications.
+- Optional: the **ntfy** app, only if you prefer it over the app's own notifications.
 
 ---
 
@@ -44,7 +54,8 @@ These small files make GitHub run the engine for you every evening.
 - file name `.github/workflows/backtest.yml`
 - content from https://raw.githubusercontent.com/cmark23/dca-signals-app/main/starter/.github/workflows/backtest.yml
 
-## Step 3: Notifications (ntfy)
+## Step 3 (optional): ntfy notifications
+You can skip this: the app has its own notifications (Step 6). Use ntfy only if you prefer it.
 1. Make up a **long, random topic name**, e.g. `dca-anna-7Hq2xP9tLm4R`. Anyone who knows the name can read your notifications, so make it hard to guess.
 2. In the ntfy app tap **+** and subscribe to that topic. On a PC you can also use https://ntfy.sh/app.
 3. In your repository go to **Settings → Secrets and variables → Actions → New repository secret**:
@@ -60,13 +71,11 @@ These small files make GitHub run the engine for you every evening.
 
 ## Step 5: Create the app's access token
 The app needs a key to read and write **only this one repository**.
-1. Open https://github.com/settings/personal-access-tokens/new
-2. **Token name:** `dca-app` · **Expiration:** 1 year
-3. **Repository access:** *Only select repositories* → choose `dca-signals`.
-4. **Permissions → Repository permissions:**
-   - **Contents:** Read and write
-   - **Actions:** Read and write
-5. Click **Generate token** and copy it (starts with `github_pat_`).
+1. Open this pre-filled form: https://github.com/settings/personal-access-tokens/new?name=DCA+Signals+app&expires_in=366&contents=write&actions=write&workflows=write
+   (or https://github.com/settings/personal-access-tokens/new and set name `DCA Signals app`, expiration 1 year)
+2. **Repository access:** *Only select repositories* → choose `dca-signals`.
+3. Check **Permissions → Repository permissions:** Contents, Actions and Workflows = Read and write.
+4. Click **Generate token** and copy it (starts with `github_pat_`).
 
 **Never send this token to anyone**, including chats or AI assistants. You only paste it into the app.
 
@@ -81,7 +90,8 @@ The app needs a key to read and write **only this one repository**.
 4. Install it as an app:
    - **iPhone:** Share → *Add to Home Screen*
    - **Android / Chrome:** ⋮ → *Install app*
-5. Repeat the Connect step once on your PC if you like. The token stays only in that browser.
+5. **Notifications:** Connect → **Notifications → Enable**. Tap **Send test notification**; it arrives within ~2 minutes. (iPhone/iPad: only works in the Home Screen app, iOS 16.4+.)
+6. Other devices: Connect → **Connect another device** shows a QR code / link that opens the app already connected. Enable notifications there too. The token stays only in those browsers.
 
 > Tip: the link `https://cmark23.github.io/dca-signals-app/?repo=YOURNAME/dca-signals` pre-fills owner and repository.
 
@@ -119,7 +129,7 @@ The app needs a key to read and write **only this one repository**.
 | Run fails with *"Unable to resolve action cmark23/dca-signals-app"* | Check the `uses:` lines in your two workflow files match the starter files exactly. |
 | Run fails at *Commit results* (permission denied) | In your repository: Settings → Actions → General → Workflow permissions → **Read and write permissions** → Save. Then run again. |
 | App says *GitHub 401 / 404* | Token wrong or expired, or owner/repo misspelled. Check Connect, or create a new token (Step 5). |
-| No push notifications | Check the `NTFY_TOPIC` secret matches the topic you subscribed to in ntfy exactly. |
+| No push notifications | Connect → Notifications: is *This device* enabled? Allow notifications for the site in the browser/phone settings and tap *Send test notification*. On iPhone use the Home Screen app. With ntfy: the `NTFY_TOPIC` secret must match your topic exactly. |
 | An asset shows *no data* | Use the Yahoo symbol of a listing with prices (e.g. `SAP.DE`, `EUNL.DE`, `BTC-USD`). Use *Search all markets* to find it. |
 
 ## Privacy

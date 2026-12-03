@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1 – 2026-12-03
+- Backup morning run (05:15 Berlin) in case GitHub skips the evening schedule; runs can also be started by committing data/run_request.json.
+- 5Y/10Y show a note when the long history isn't available yet instead of silently showing 1Y.
+
 ## 2.4.0 – 2026-12-03
 - Price chart: 5Y and 10Y ranges (weekly), plus tools: Fibonacci retracement, My buys (your trades as dots and your average cost line) and log scale.
 - Remove an asset from its page or from Triggers, with a confirmation dialog. Transactions and holdings are kept.

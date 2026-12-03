@@ -4,6 +4,9 @@ name: DCA signals
 on:
   schedule:
     - cron: "30 21 * * 1-5"   # 22:30 Berlin (winter) after the US close
+    - cron: "15 4 * * 2-6"    # 05:15 Berlin backup in case GitHub skipped the evening run (same-day reruns are harmless)
+  push:
+    paths: [data/run_request.json]   # commit this file to start a run (used by Claude / scripts)
   workflow_dispatch:
     inputs:
       summary:

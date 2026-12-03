@@ -1,5 +1,5 @@
 // Offline shell; data is always fetched fresh (network-first) and cached as a fallback.
-const CACHE = "dca-signals-v2.4.0";
+const CACHE = "dca-signals-v2.4.1";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

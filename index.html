@@ -149,7 +149,7 @@ button.chip.tool.on{background:var(--ink);color:var(--bg);border-color:var(--ink
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.4.0";
+const DASH_VERSION = "2.4.1";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -410,7 +410,7 @@ function renderDetail() {
     </div>
   </div>
   ${ch ? `<div class="card">
-    <div class="row" style="flex-wrap:wrap"><h2 class="grow">Price</h2><div class="seg">${["3M", "6M", "1Y", "5Y", "10Y"].map(l => `<button data-r="${l}" class="${range === l ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    <div class="row" style="flex-wrap:wrap"><h2 class="grow">Price</h2><div class="seg">${["3M", "6M", "1Y", "5Y", "10Y"].map(l => `<button data-r="${l}" class="${range === l ? "on" : ""}" ${["5Y", "10Y"].includes(l) && !ch.long?.dates?.length ? 'style="opacity:.45"' : ""}>${l}</button>`).join("")}</div></div>
     <div class="row" style="gap:6px;margin:6px 0 2px;flex-wrap:wrap">${[["fib", "Fibonacci"], ["buys", "My buys"], ["log", "Log scale"]].map(([k, l]) => `<button class="chip tool ${TOOLS[k] ? "on" : ""}" data-tool="${k}">${l}</button>`).join("")}</div>
     <div id="c-price" class="chart"></div>
     <div class="legend"><span><i style="background:var(--c-close)"></i>Close</span><span><i style="background:var(--c-50)"></i>50-day</span><span><i style="background:var(--c-200)"></i>200-day</span>${TOOLS.buys ? `<span><i style="background:var(--fast);height:8px;width:8px;border-radius:50%"></i>Buy</span><span><i style="background:var(--neg);height:8px;width:8px;border-radius:50%"></i>Sell</span><span><i style="background:var(--normal)"></i>Avg cost</span>` : ""}${TOOLS.fib ? `<span><i style="background:var(--trim)"></i>Fibonacci</span>` : ""}</div>
@@ -446,7 +446,8 @@ function renderDetail() {
       [0, .236, .382, .5, .618, .786, 1].forEach(r => { const y = up ? hi - (hi - lo) * r : lo + (hi - lo) * r;
         hl.push({ y, color: "var(--trim)", dash: r === 0 || r === 1 ? "2 3" : "5 4", label: `${(r * 100).toFixed(1).replace(".0", "")}%  ${fmt(y)}` }); });
     }
-    let note = long ? "Weekly closes." : "";
+    let note = long ? (src.dates.length < npts - 5 ? `Weekly closes · only ${Math.round(src.dates.length / 52 * 10) / 10} years of history available.` : "Weekly closes.") : "";
+    if (["5Y", "10Y"].includes(range) && !long) note = "5Y/10Y history appears after the next engine run (Connect → Run now). Showing 1Y.";
     if (TOOLS.buys) {
       const txs = (D.tx || []).filter(t => t.symbol === s.symbol && (t.kind === "buy" || t.kind === "sell"));
       const byI = {};

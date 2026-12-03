@@ -13,6 +13,7 @@ Signals for your savings plans – **buy faster, slow down, pause or trim** – 
 | `action.yml`, `engine/` | The engine, used by your repo as `cmark23/dca-signals-app@v2` |
 | `search/` | Symbol search action (`cmark23/dca-signals-app/search@v2`) |
 | `starter/` | Files for your own data repository · also as [starter.zip](https://cmark23.github.io/dca-signals-app/starter.zip) |
+| `dca-signals-share-kit.zip` | Everything above for sharing, as one download: https://cmark23.github.io/dca-signals-app/dca-signals-share-kit.zip |
 | `scripts/import_rentablo.py` | Converts rentablo booking exports |
 | `CHANGELOG.md` | What changed |
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.3.1 – 2026-12-03
+- Every release now also refreshes the share kit (INVITE.md, guides, starter files, dca-signals-share-kit.zip) in the public repo.
+
 ## 2.3.0 – 2026-12-03
 - Backtest (Portfolio tab): replays the market regime, price-based asset scores, hysteresis and trims over 5 or 10 years and compares plain DCA, signal DCA with and without trims, and the Nasdaq-100. Runs monthly and on demand.
 - Per-asset "never trim" switch for intentional overweights.

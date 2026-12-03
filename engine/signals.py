@@ -529,11 +529,20 @@ def price_metrics(c: pd.Series, bench: pd.Series | None, s, k: float = 1.0):
     chart_long = {"dates": [d.strftime("%Y-%m-%d") for d in wk.index], "close": series_to_list(wk["close"], 2),
                   "sma50": series_to_list(wk["sma50"], 2), "sma200": series_to_list(wk["sma200"], 2),
                   "macd": series_to_list(wk["macd"]), "signal": series_to_list(wk["signal"]), "hist": series_to_list(wk["hist"])}
+    # monthly very-long history for the 20Y range
+    mo = pd.DataFrame({"close": c, "sma50": sma50, "sma200": sma200, "macd": macd, "signal": sig, "hist": hist}).resample("ME").last().dropna(subset=["close"])
+    chart_xlong = {"dates": [d.strftime("%Y-%m-%d") for d in mo.index], "close": series_to_list(mo["close"], 2),
+                   "sma50": series_to_list(mo["sma50"], 2), "sma200": series_to_list(mo["sma200"], 2),
+                   "macd": series_to_list(mo["macd"]), "signal": series_to_list(mo["signal"]), "hist": series_to_list(mo["hist"])}
+    wk = wk[wk.index >= wk.index[-1] - pd.Timedelta(days=int(10.1 * 365))] if len(wk) else wk
+    chart_long = {"dates": [d.strftime("%Y-%m-%d") for d in wk.index], "close": series_to_list(wk["close"], 2),
+                  "sma50": series_to_list(wk["sma50"], 2), "sma200": series_to_list(wk["sma200"], 2),
+                  "macd": series_to_list(wk["macd"]), "signal": series_to_list(wk["signal"]), "hist": series_to_list(wk["hist"])}
     tail = slice(-W(CHART_DAYS), None)
     chart = {"dates": [d.strftime("%Y-%m-%d") for d in c.index[tail]],
              "close": series_to_list(c.iloc[tail], 2), "sma50": series_to_list(sma50.iloc[tail], 2),
              "sma200": series_to_list(sma200.iloc[tail], 2), "macd": series_to_list(macd.iloc[tail]),
-             "signal": series_to_list(sig.iloc[tail]), "hist": series_to_list(hist.iloc[tail]), "long": chart_long}
+             "signal": series_to_list(sig.iloc[tail]), "hist": series_to_list(hist.iloc[tail]), "long": chart_long, "xlong": chart_xlong}
     return out, chart
 
 
@@ -987,7 +996,7 @@ def main():
                        if c and fx_currency(c)[0] != "EUR"})
 
     log(f"Engine {ENGINE_VERSION} · downloading prices …")
-    px_df = src.closes(syms + benches + ["^VIX", "^VIX3M", "HYG", "IEF"] + fx_pairs, period="10y")
+    px_df = src.closes(syms + benches + ["^VIX", "^VIX3M", "HYG", "IEF"] + fx_pairs, period="20y")
     if px_df.empty:
         raise SystemExit("No price data returned - aborting without touching state.")
     px = {c: px_df[c] for c in px_df.columns}

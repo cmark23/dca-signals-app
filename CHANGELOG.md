@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.4.2 – 2026-12-03
+- Price chart: 20Y range (monthly closes); the engine now loads 20 years of history.
+
 ## 2.4.1 – 2026-12-03
 - Backup morning run (05:15 Berlin) in case GitHub skips the evening schedule; runs can also be started by committing data/run_request.json.
 - 5Y/10Y show a note when the long history isn't available yet instead of silently showing 1Y.

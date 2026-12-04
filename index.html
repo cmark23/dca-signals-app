@@ -149,7 +149,7 @@ button.chip.tool.on{background:var(--ink);color:var(--bg);border-color:var(--ink
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.5.1";
+const DASH_VERSION = "2.5.2";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -380,6 +380,10 @@ function renderOverview() {
         ${s.mode === "buy" && s.plan_set_amount != null && Math.abs(s.plan_set_amount - s.amount) > 0.004 ? `<span class="chip">plan ${eur(s.plan_set_amount)}</span>` : ""}</div>
       ${scoreBar(s.score)}
     </div>`).join("")}
+    ${pendingAssets().map(a => `<div class="card stock" style="border-style:dashed">
+      <div class="row"><div class="grow"><span class="sym">${esc(a.symbol)}</span> <span class="muted small">${esc(a.name || "")}</span>
+        <div class="small muted">${esc(a.type || "")} · ${esc(brokerName(a.broker))}${a.mode === "watch" ? " · watch only" : ""}</div></div><span class="chip">waiting for run</span></div>
+      <div class="small muted" style="margin-top:6px">Added – signals appear after the next engine run. <a href="#" onclick="event.preventDefault();dispatch(false);watchForAssets()">Run now</a></div></div>`).join("")}
     <div class="card stock add" onclick="addAssetFlow()"><div class="muted">+ Add asset</div></div>
   </div>`;
   $$(".stock[data-sym]", el).forEach(c => c.onclick = () => { detailSym = c.dataset.sym; show("detail", false); });
@@ -896,7 +900,7 @@ function pickAsset(r) {
       $("#af-add").disabled = true;
       D.settings = await updateJSON(P.settings, s => { if (!s.assets.some(x => x.symbol === a.symbol)) s.assets.push(a); }, `Add asset ${a.symbol}`);
       DRAFT = structuredClone(D.settings); closeModal(); toast(`${a.symbol} added`);
-      if (connected() && !usingDemo) await dispatch(false);
+      if (connected() && !usingDemo) { await dispatch(false); watchForAssets(); }
       render();
     } catch (e) { toast("Failed: " + e.message, 5000); $("#af-add").disabled = false; }
   };
@@ -992,7 +996,7 @@ async function saveSettings(run) {
     toast("Saving…"); const draft = structuredClone(DRAFT);
     D.settings = await updateJSON(P.settings, cur => { draft.notifications.token_expires = cur.notifications?.token_expires ?? draft.notifications.token_expires; return draft; }, "Update DCA settings");
     DRAFT = structuredClone(D.settings); renderSettings(); toast("Saved ✓");
-    if (run) await dispatch(false);
+    if (run) { await dispatch(false); watchForAssets(); }
   } catch (e) { toast("Save failed: " + e.message, 5000); }
 }
 
@@ -1225,6 +1229,34 @@ function renderWizard(el) {
 }
 
 /* ================================================================== connect */
+/* assets in settings that the last engine run has not produced yet */
+function pendingAssets() {
+  const have = new Set((D.signals?.assets || []).map(x => x.symbol));
+  return (D.settings?.assets || []).filter(a => !have.has(a.symbol));
+}
+/* cross-check after adding: wait for the run, then verify every tracked asset is in the signals */
+let WATCHING = false;
+async function watchForAssets() {
+  if (WATCHING || !connected() || usingDemo) return; WATCHING = true;
+  const t0 = Date.now(), before = D.signals?.generated_at;
+  try {
+    while (Date.now() - t0 < 10 * 60e3) {
+      await new Promise(r => setTimeout(r, 30e3));
+      const sig = await readJSON(P.signals, null).catch(() => null);
+      if (!sig || sig.generated_at === before) continue;
+      await load();
+      const miss = pendingAssets();
+      if (!miss.length) toast("Signals updated ✓ – all tracked assets are listed", 4000);
+      else {
+        const r = await latestRun();
+        toast(`Run finished, but ${miss.map(a => a.symbol).join(", ")} ${miss.length > 1 ? "are" : "is"} still missing – check the symbol (Triggers) or the run log${r ? ": " + r.html_url : ""}.`, 9000);
+      }
+      return;
+    }
+    const r = await latestRun();
+    toast(r && r.status !== "completed" ? "The run is still going – check back in a few minutes." : "No new results yet – press ↻ later or check Connect → run log.", 7000);
+  } finally { WATCHING = false; }
+}
 async function dispatch(summary) {
   try { await gh(`/actions/workflows/signals.yml/dispatches`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: conn.branch, inputs: { summary: summary ? "true" : "false" } }) }); toast("Run started – results in ~3 min, then press ↻"); }
   catch (e) { toast("Failed: " + e.message, 5000); }

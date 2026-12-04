@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.2 – 2026-12-04
+- Fix: after a test notification, later runs ("Run now", "Add & run", even the nightly run) were skipped, so newly added assets never appeared. Test requests now only affect the run they start.
+- Assets you just added show right away as "waiting for run"; after a run the app checks that every tracked asset is in the results and tells you if one is still missing.
+
 ## 2.5.1 – 2026-12-04
 - A removed asset no longer lingers in the Signals list until the next engine run, and removing it again no longer shows “not found”.
 

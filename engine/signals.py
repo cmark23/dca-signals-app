@@ -962,13 +962,16 @@ def main():
     req = load_json(F("run_request.json"), {}) or {}
     if req.get("test_push") and not quiet:
         st = load_json(F("state.json"), {}) or {}
-        if st.get("test_push_id") != req["test_push"]:
+        fresh = st.get("test_push_id") != req["test_push"]
+        if fresh:
             notify("DCA Signals: test notification ✅",
                    "Notifications work on this device. You'll get a push when an action is required.",
                    tags=["white_check_mark"], priority=3, hash_="connect")
             st["test_push_id"] = req["test_push"]
             save_json(F("state.json"), st)
-        if req.get("only") == "test_push":
+        # skip the signal run only for the run that this test request triggered - a leftover
+        # request file must never block later scheduled / "Run now" runs
+        if req.get("only") == "test_push" and fresh and os.environ.get("GITHUB_EVENT_NAME", "push") == "push":
             log("Test push only - skipping the signal run.")
             return
 

@@ -149,7 +149,7 @@ button.chip.tool.on{background:var(--ink);color:var(--bg);border-color:var(--ink
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.5.0";
+const DASH_VERSION = "2.5.1";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -228,6 +228,8 @@ async function load() {
   try {
     const [signals, settings] = await Promise.all([readJSON(P.signals, null), readJSON(P.settings, null)]);
     const [portfolio, todo, tx] = await Promise.all([readJSON(P.portfolio, { has_data: false }), readJSON(P.todo, []), readJSON(P.tx, [])]);
+    // assets removed since the last engine run disappear right away (the engine drops them on its next run)
+    if (signals?.assets && settings?.assets) { const keep = new Set(settings.assets.map(x => x.symbol)); signals.assets = signals.assets.filter(x => keep.has(x.symbol)); }
     D = { signals, settings, portfolio, todo, tx };
     LS.set("dca.cache2", D);
   } catch (e) {
@@ -708,7 +710,10 @@ function confirmDialog(title, body, okLabel = "OK", danger = false) {
 }
 async function removeAsset(sym) {
   const a = (D.settings?.assets || []).find(x => x.symbol === sym) || (DRAFT?.assets || []).find(x => x.symbol === sym);
-  if (!a) return toast(`${sym} not found`);
+  if (!a) { // already removed from settings – only the last engine output still lists it
+    if (D.signals) D.signals.assets = D.signals.assets.filter(x => x.symbol !== sym);
+    toast(`${sym} is already removed – it disappears from signals with the next run`, 5000); show(view === "detail" ? "overview" : view); return;
+  }
   const held = D.signals?.assets?.find(x => x.symbol === sym)?.held_shares;
   const ok = await confirmDialog(`Remove ${sym}?`,
     `<b>${esc(a.name || sym)}</b> will no longer get signals, plan reminders or trim alerts.<br><br>

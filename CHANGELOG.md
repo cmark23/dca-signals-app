@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.5.1 – 2026-12-04
+- A removed asset no longer lingers in the Signals list until the next engine run, and removing it again no longer shows “not found”.
+
 ## 2.5.0 – 2026-12-03
 - Setup wizard in the app: creates your private repository and access key with pre-filled GitHub forms, installs the workflow files and settings for you and starts the first run – about 5 minutes, no file copying.
 - Built-in notifications: enable them per device under Connect → Notifications (phone and PC, iPhone via the Home Screen app). The engine sends them directly; ntfy keeps working and is now optional. Includes a test button and a device list.

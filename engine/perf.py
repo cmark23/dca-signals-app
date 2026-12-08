@@ -264,7 +264,9 @@ def compute(transactions, prices_eur: dict, bench_eur: pd.Series | None, bench_n
                    "xirr": _r(portfolio_xirr, 4), "first_date": start.strftime("%Y-%m-%d"),
                    "n_transactions": len(tx)},
         "assets": assets, "brokers": broker_list, "shadows": shadow, "history": history,
-        "unpriced": sorted(s for s in pos if prices_eur.get(s) is None),
+        # rows marked statement_price=True (e.g. an insurer's own fund) are valued at their booking price on purpose
+        "unpriced": sorted(s for s in pos if prices_eur.get(s) is None
+                           and not any(t["symbol"] == s and t.get("statement_price") for t in tx)),
     }
 
 

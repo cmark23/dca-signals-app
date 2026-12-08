@@ -82,7 +82,10 @@ def match_existing(t, existing, isin_map):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--settings=")]
     sp = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--settings=")), None)
-    isin_map = (json.load(open(sp)).get("isin_map") or {}) if sp else {}
+    S = json.load(open(sp)) if sp else {}
+    isin_map = S.get("isin_map") or {}
+    # brokers whose bookings come from another source (e.g. Prosperity app) are skipped here
+    skip = {b for b, c in (S.get("brokers") or {}).items() if c.get("import_source", "rentablo") != "rentablo"}
     out = args[0]
     today = dt.date.today()
     try:
@@ -97,6 +100,9 @@ def main():
     for arg in args[1:]:
         broker, path = arg.split("=", 1)
         broker, _, account = broker.partition("@")
+        if broker in skip:
+            print(f"skipping {broker}: bookings come from {S['brokers'][broker].get('import_source')}")
+            continue
         n = 0
         for t in convert(path, broker, today, account or None):
             k = key(t)

@@ -153,7 +153,7 @@ button.chip.tool.on{background:var(--ink);color:var(--bg);border-color:var(--ink
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.6.0";
+const DASH_VERSION = "2.6.1";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.1 – 2026-12-08
+- Funds without a market price (e.g. an insurer's own fund) can be valued at their statement price (`"statement_price": true` on the booking) without a recurring "no price" to-do.
+- rentablo import skips brokers whose bookings come from another source (`"import_source"` in the broker settings).
+
 ## 2.6.0 – 2026-12-08
 - New **Discover** tab: a hidden-gem screen of ~650 US and European small/mid caps. Scores growth, quality, valuation, analyst EPS revisions, insider buying, momentum and how few analysts follow a stock; shows the top 15 with strengths, risks and a one-line business summary. Cyclicals (shipping, miners, energy) are flagged and not rated as cheap on peak earnings; at most 2 ideas per industry.
 - Refreshes with every "Run now" / "Run & summary push" (and the Refresh button in the tab), otherwise weekly. "Add to watchlist" adds an idea as a watch-only asset.

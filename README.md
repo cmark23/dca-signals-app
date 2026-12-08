@@ -10,6 +10,7 @@ Signals for your savings plans – **buy faster, slow down, pause or trim** – 
 | Path | What |
 |---|---|
 | `index.html`, `sw.js`, `manifest.webmanifest`, icons | The app (GitHub Pages, installable, with built-in push notifications) |
+| Discover tab | Weekly hidden-gem screen (US & Europe small/mid caps) – refreshes with every manual run |
 | `starter.json` | Starter files the setup wizard writes into a new user's private repository |
 | `action.yml`, `engine/` | The engine, used by your repo as `cmark23/dca-signals-app@v2` |
 | `search/` | Symbol search action (`cmark23/dca-signals-app/search@v2`) |

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.0 – 2026-12-08
+- New **Discover** tab: a hidden-gem screen of ~650 US and European small/mid caps. Scores growth, quality, valuation, analyst EPS revisions, insider buying, momentum and how few analysts follow a stock; shows the top 15 with strengths, risks and a one-line business summary. Cyclicals (shipping, miners, energy) are flagged and not rated as cheap on peak earnings; at most 2 ideas per industry.
+- Refreshes with every "Run now" / "Run & summary push" (and the Refresh button in the tab), otherwise weekly. "Add to watchlist" adds an idea as a watch-only asset.
+
 ## 2.5.2 – 2026-12-04
 - Fix: after a test notification, later runs ("Run now", "Add & run", even the nightly run) were skipped, so newly added assets never appeared. Test requests now only affect the run they start.
 - Assets you just added show right away as "waiting for run"; after a run the app checks that every tracked asset is in the results and tells you if one is still missing.

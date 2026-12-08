@@ -1230,6 +1230,45 @@ def main():
         nxt = (today.replace(day=1) + dt.timedelta(days=32)).replace(day=1)
         push(f"DCA plan for {nxt:%d %b}", summary_text(out), tags=["calendar"], priority=2)
 
+    run_discover(args, cfg, txs, F)
+
+
+def run_discover(args, cfg, txs, F):
+    """Hidden-gem screen -> discover.json. Runs on manual runs ("Run now", app run requests) and
+    otherwise at most weekly; DISCOVER=1 forces it, DISCOVER=0 disables. Never fails the run."""
+    import discover as DSC
+    dc = DSC.cfg_of(cfg)
+    if not dc.get("enabled") or os.environ.get("DISCOVER") == "0" or args.dry_run:
+        return
+    prev = load_json(F("discover.json"), None)
+    try:
+        age = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(prev["generated_at"])).days if prev else 99
+    except Exception:
+        age = 99
+    event = os.environ.get("GITHUB_EVENT_NAME", "")
+    if not (os.environ.get("DISCOVER") == "1" or event in ("workflow_dispatch", "push") or age >= 7 or args.demo):
+        log(f"Discover: last screen {age} d old - next weekly refresh later.")
+        return
+    if args.demo:
+        save_json(F("discover.json"), DSC.demo(cfg, ENGINE_VERSION))
+        return
+    log("Discover: screening for hidden gems …")
+    try:
+        names = {(a.get("name") or "").lower().split(" ")[0] for a in cfg.get("assets", [])}
+        names |= {(t.get("name") or "").lower().split(" ")[0] for t in txs or [] if isinstance(t, dict)}
+        res = DSC.run(cfg, {"symbols": [a["symbol"] for a in cfg.get("assets", [])], "names": names - {""}},
+                      log, ENGINE_VERSION)
+        if not res["items"] and prev and prev.get("items"):
+            prev["errors"] = (res["errors"] or ["no candidates this time"])[:5]
+            prev["last_attempt"] = res["generated_at"]
+            save_json(F("discover.json"), prev)
+        else:
+            save_json(F("discover.json"), res)
+        log(f"Discover: {len(res['items'])} ideas from {res['pool']} candidates in {res['seconds']} s"
+            + (f" · {len(res['errors'])} warnings" if res["errors"] else ""))
+    except Exception as e:
+        log(f"Discover failed (signals unaffected): {e}")
+
 
 if __name__ == "__main__":
     try:

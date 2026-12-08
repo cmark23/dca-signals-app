@@ -34,6 +34,9 @@ main{max-width:980px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-i
 nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;max-width:200px;border:0;background:none;padding:10px 0 12px;font-size:13px;color:var(--muted);cursor:pointer}
 nav button.on{color:var(--ink);font-weight:600}
+@media (max-width:460px){nav button{font-size:11.5px;padding:9px 0 11px}nav button svg{width:20px;height:20px}}
+.gem .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.chip.pos{color:var(--up);border-color:currentColor}
+.gem details summary{cursor:pointer}.gem .comp{grid-template-columns:1fr auto}
 nav svg{display:block;margin:0 auto 2px;width:22px;height:22px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
 .row{display:flex;align-items:center;gap:10px}
@@ -137,25 +140,26 @@ button.chip.tool.on{background:var(--ink);color:var(--bg);border-color:var(--ink
   <section id="v-overview"></section>
   <section id="v-detail" class="hidden"></section>
   <section id="v-todo" class="hidden"></section>
+  <section id="v-discover" class="hidden"></section>
   <section id="v-portfolio" class="hidden"></section>
   <section id="v-settings" class="hidden"></section>
   <section id="v-connect" class="hidden"></section>
   <p class="small muted" style="text-align:center;margin-top:24px">Decision support for your own savings plan, not investment advice.</p>
 </main>
-<nav><button data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Signals</button><button data-v="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>To do<span id=todo-badge></span></button><button data-v="portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Portfolio</button><button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Triggers</button><button data-v="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>Connect</button></nav>
+<nav><button data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Signals</button><button data-v="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>To do<span id=todo-badge></span></button><button data-v="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Discover</button><button data-v="portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Portfolio</button><button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Triggers</button><button data-v="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>Connect</button></nav>
 <div id="toast"></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <script id="demo-data" type="application/json"></script>
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.5.2";
+const DASH_VERSION = "2.6.0";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 const P = { signals: "data/signals.json", settings: "data/settings.json", portfolio: "data/portfolio.json",
-            todo: "data/todo.json", tx: "data/transactions.json" };
+            todo: "data/todo.json", tx: "data/transactions.json", discover: "data/discover.json" };
 const SETUP_URL = "https://github.com/cmark23/dca-signals-app/blob/main/SETUP.md";
 const DEFAULT_REPO = (new URLSearchParams(location.search).get("repo") || document.querySelector('meta[name="dca-repo"]')?.content || "").split("/");
 let conn = LS.get("dca.conn2", null) || (() => { const o = LS.get("dca.conn", {}); return { owner: o.owner || DEFAULT_REPO[0] || "", repo: o.repo || DEFAULT_REPO[1] || "", branch: o.branch || "main", token: o.token || "" }; })();
@@ -227,14 +231,14 @@ async function load() {
   }
   try {
     const [signals, settings] = await Promise.all([readJSON(P.signals, null), readJSON(P.settings, null)]);
-    const [portfolio, todo, tx] = await Promise.all([readJSON(P.portfolio, { has_data: false }), readJSON(P.todo, []), readJSON(P.tx, [])]);
+    const [portfolio, todo, tx, discover] = await Promise.all([readJSON(P.portfolio, { has_data: false }), readJSON(P.todo, []), readJSON(P.tx, []), readJSON(P.discover, null).catch(() => null)]);
     // assets removed since the last engine run disappear right away (the engine drops them on its next run)
     if (signals?.assets && settings?.assets) { const keep = new Set(settings.assets.map(x => x.symbol)); signals.assets = signals.assets.filter(x => keep.has(x.symbol)); }
-    D = { signals, settings, portfolio, todo, tx };
+    D = { signals, settings, portfolio, todo, tx, discover };
     LS.set("dca.cache2", D);
   } catch (e) {
     const cache = LS.get("dca.cache2", null);
-    if (DEMO && !connected()) { usingDemo = true; D = { signals: DEMO[P.signals], settings: DEMO[P.settings], portfolio: DEMO[P.portfolio], todo: DEMO[P.todo] || [], tx: DEMO[P.tx] || [] }; }
+    if (DEMO && !connected()) { usingDemo = true; D = { signals: DEMO[P.signals], settings: DEMO[P.settings], portfolio: DEMO[P.portfolio], todo: DEMO[P.todo] || [], tx: DEMO[P.tx] || [], discover: DEMO[P.discover] || null }; }
     else if (cache) { D = cache; banners.push(`<div class="banner err">Offline – showing last saved data. (${esc(e.message)})</div>`); }
     else banners.push(`<div class="banner err">Could not load data: ${esc(e.message)}<br>Open <b>Connect</b> to link your GitHub repo.</div>`);
   }
@@ -313,7 +317,7 @@ function scoreBar(s) {
 }
 
 /* ================================================================== routing */
-const VIEWS = ["overview", "detail", "todo", "portfolio", "settings", "connect"];
+const VIEWS = ["overview", "detail", "todo", "discover", "portfolio", "settings", "connect"];
 function show(v, push = true) {
   view = VIEWS.includes(v) ? v : "overview";
   VIEWS.forEach(k => $("#v-" + k).classList.toggle("hidden", k !== view));
@@ -322,7 +326,7 @@ function show(v, push = true) {
   render(); window.scrollTo(0, 0);
 }
 function render() {
-  ({ overview: renderOverview, detail: renderDetail, todo: renderTodo, portfolio: renderPortfolio, settings: renderSettings, connect: renderConnect })[view]();
+  ({ overview: renderOverview, detail: renderDetail, todo: renderTodo, discover: renderDiscover, portfolio: renderPortfolio, settings: renderSettings, connect: renderConnect })[view]();
 }
 
 /* ================================================================== signals */
@@ -820,7 +824,7 @@ async function universe() { if (!UNI) { try { UNI = await readJSON("data/univers
 const norm = x => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 function closeModal() { $("#modal").style.display = "none"; }
 function addAssetFlow() {
-  if (view !== "settings" && view !== "overview") show("overview");
+  if (view !== "settings" && view !== "overview" && view !== "discover") show("overview");
   $("#modal").style.display = "flex";
   $("#sheet").innerHTML = `<div class="row"><h2 class="grow">Add asset</h2><button class="iconbtn" id="as-x" aria-label="Close">✕</button></div>
     <input type="text" id="as-q" placeholder="Name, symbol or ISIN – e.g. Mirion" autocomplete="off" style="margin-top:8px">
@@ -877,7 +881,7 @@ function pickAsset(r) {
   const cfg = DRAFT || D.settings, bk = Object.keys(cfg.brokers);
   if (cfg.assets.some(a => a.symbol === r.symbol)) { toast(`${r.symbol} is already tracked`); return; }
   const broker = r.brokers?.[0] || "scalable", type = TYPES.includes(r.type) ? r.type : "stock";
-  const watchDefault = type === "index";
+  const watchDefault = type === "index" || !!r.watch;
   $("#as-res").innerHTML = ""; $("#as-live").parentElement.style.display = "none"; $("#as-q").value = r.name;
   $("#as-form").innerHTML = `<div class="card" style="background:var(--soft);margin:10px 0 0">
     <div class="row"><b class="grow">${esc(r.symbol)}</b><span class="small muted">${esc(r.exchange || r.source || "")}</span></div>
@@ -998,6 +1002,48 @@ async function saveSettings(run) {
     DRAFT = structuredClone(D.settings); renderSettings(); toast("Saved ✓");
     if (run) { await dispatch(false); watchForAssets(); }
   } catch (e) { toast("Save failed: " + e.message, 5000); }
+}
+
+
+/* ================================================================== discover */
+let DISC_OPEN = {};
+function renderDiscover() {
+  const el = $("#v-discover"), X = D.discover;
+  const tracked = new Set((D.settings?.assets || []).map(a => a.symbol.toUpperCase()));
+  const capTxt = c => c == null ? "–" : c >= 1e9 ? (c / 1e9).toFixed(1) + " bn" : Math.round(c / 1e6) + " m";
+  const head = `<div class="card"><div class="row"><h2 class="grow">Hidden gems</h2>${connected() && !usingDemo ? `<button class="btn small" id="dc-run">Refresh</button>` : ""}</div>
+    <div class="small muted">Small and mid caps (${X?.criteria ? `${X.criteria.min_cap_eur_m} m – ${X.criteria.max_cap_eur_m / 1000} bn` : "0.3 – 15 bn"}, US & Europe) with real growth and profitability, rising analyst estimates, insider buying and fresh momentum – and few analysts watching. Refreshes with every <b>Run now</b> / <b>Run & summary push</b>, otherwise weekly.</div>
+    ${X ? `<div class="small muted" style="margin-top:6px">Updated ${new Date(X.generated_at).toLocaleString()} · ${X.pool} candidates screened → ${X.deep} checked in depth${X.demo ? " · DEMO DATA" : ""}${X.last_attempt ? ` · last refresh found nothing new (${new Date(X.last_attempt).toLocaleDateString()})` : ""}</div>` : ""}
+    ${X?.errors?.length ? `<div class="small down" style="margin-top:4px">${X.errors.length} data warning(s): ${esc(X.errors[0])}</div>` : ""}
+    <div class="small muted" style="margin-top:6px">Ideas to research, not buy recommendations. Check the annual report and latest earnings call first.</div></div>`;
+  if (!X || !(X.items || []).length) {
+    el.innerHTML = head + `<div class="card"><div class="small muted">${X ? "No candidates passed the screen this time." : "No screen yet."} ${connected() && !usingDemo ? "Press <b>Refresh</b> – results arrive in ~4 min." : ""}</div></div>`;
+  } else {
+    el.innerHTML = head + `<div class="grid two">${X.items.map((g, i) => {
+      const isT = tracked.has(g.symbol.toUpperCase());
+      return `<div class="card gem">
+        <div class="row"><div class="grow"><span class="muted small">#${i + 1}</span> <span class="sym">${esc(g.symbol)}</span> <span class="small muted">${esc(g.region)}</span>
+          <div style="font-weight:600;margin-top:2px">${esc(g.name)}</div>
+          <div class="small muted">${esc(g.industry || g.sector || "")} · cap ${capTxt(g.market_cap)} · ${g.analysts} analyst${g.analysts === 1 ? "" : "s"}</div></div>
+          <div style="text-align:right"><div class="sym">${sgn(g.score)}</div><div class="small muted">${fmt(g.price)} ${esc(g.currency)}</div>
+          ${g.target_upside != null ? `<div class="small ${cls(g.target_upside)}">target ${pct(g.target_upside)}</div>` : ""}</div></div>
+        <div style="margin-top:6px">${scoreBar(g.score)}</div>
+        <div class="chips">${(g.strengths || []).map(t => `<span class="chip pos">${esc(t)}</span>`).join("")}${(g.risks || []).map(t => `<span class="chip neg">${esc(t)}</span>`).join("")}</div>
+        ${g.about ? `<div class="small" style="margin-top:8px">${esc(g.about)}</div>` : ""}
+        <details data-g="${esc(g.symbol)}" ${DISC_OPEN[g.symbol] ? "open" : ""} style="margin-top:8px"><summary class="small">Why it scores ${sgn(g.score)}</summary>
+          ${Object.values(g.components).map(c => `<div class="comp"><div><div class="small">${esc(c.label)}</div><div class="val">${esc(c.display || "")}</div></div><div class="sc">${sgn(c.score)}</div></div>`).join("")}
+          ${g.coverage < 1 ? `<div class="small muted">Based on ${Math.round(g.coverage * 100)}% of the criteria (some data not available).</div>` : ""}</details>
+        <div class="btns">${isT ? `<span class="chip">tracked</span>` : `<button class="btn small" data-watch="${i}" ${connected() || usingDemo ? "" : "disabled"}>Add to watchlist</button>`}
+          <a class="btn sec small" style="text-decoration:none" href="https://finance.yahoo.com/quote/${encodeURIComponent(g.symbol)}" target="_blank" rel="noopener">Yahoo ↗</a></div></div>`;
+    }).join("")}</div>`;
+  }
+  $("#dc-run") && ($("#dc-run").onclick = async e => { e.target.disabled = true; e.target.textContent = "Running…"; await dispatch(false); watchForAssets(); });
+  $$("#v-discover details[data-g]").forEach(d => d.ontoggle = () => { DISC_OPEN[d.dataset.g] = d.open; });
+  $$("[data-watch]").forEach(b => b.onclick = () => {
+    const g = X.items[+b.dataset.watch];
+    addAssetFlow();
+    pickAsset({ symbol: g.symbol, name: g.name, type: "stock", exchange: g.exchange, watch: true });
+  });
 }
 
 /* ================================================================== setup wizard + built-in notifications */
@@ -1245,6 +1291,7 @@ async function watchForAssets() {
       const sig = await readJSON(P.signals, null).catch(() => null);
       if (!sig || sig.generated_at === before) continue;
       await load();
+      if (view === "discover") { toast("Discover refreshed ✓", 4000); return; }
       const miss = pendingAssets();
       if (!miss.length) toast("Signals updated ✓ – all tracked assets are listed", 4000);
       else {

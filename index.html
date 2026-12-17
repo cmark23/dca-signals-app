@@ -153,13 +153,13 @@ button.chip.tool.on{background:var(--ink);color:var(--bg);border-color:var(--ink
 <script>
 "use strict";
 /* ================================================================== basics */
-const DASH_VERSION = "2.6.1";
+const DASH_VERSION = "2.7.0";
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 const P = { signals: "data/signals.json", settings: "data/settings.json", portfolio: "data/portfolio.json",
-            todo: "data/todo.json", tx: "data/transactions.json", discover: "data/discover.json" };
+            todo: "data/todo.json", tx: "data/transactions.json", discover: "data/discover.json", profiles: "data/profiles.json" };
 const SETUP_URL = "https://github.com/cmark23/dca-signals-app/blob/main/SETUP.md";
 const DEFAULT_REPO = (new URLSearchParams(location.search).get("repo") || document.querySelector('meta[name="dca-repo"]')?.content || "").split("/");
 let conn = LS.get("dca.conn2", null) || (() => { const o = LS.get("dca.conn", {}); return { owner: o.owner || DEFAULT_REPO[0] || "", repo: o.repo || DEFAULT_REPO[1] || "", branch: o.branch || "main", token: o.token || "" }; })();
@@ -231,14 +231,14 @@ async function load() {
   }
   try {
     const [signals, settings] = await Promise.all([readJSON(P.signals, null), readJSON(P.settings, null)]);
-    const [portfolio, todo, tx, discover] = await Promise.all([readJSON(P.portfolio, { has_data: false }), readJSON(P.todo, []), readJSON(P.tx, []), readJSON(P.discover, null).catch(() => null)]);
+    const [portfolio, todo, tx, discover, profiles] = await Promise.all([readJSON(P.portfolio, { has_data: false }), readJSON(P.todo, []), readJSON(P.tx, []), readJSON(P.discover, null).catch(() => null), readJSON(P.profiles, null).catch(() => null)]);
     // assets removed since the last engine run disappear right away (the engine drops them on its next run)
     if (signals?.assets && settings?.assets) { const keep = new Set(settings.assets.map(x => x.symbol)); signals.assets = signals.assets.filter(x => keep.has(x.symbol)); }
-    D = { signals, settings, portfolio, todo, tx, discover };
+    D = { signals, settings, portfolio, todo, tx, discover, profiles };
     LS.set("dca.cache2", D);
   } catch (e) {
     const cache = LS.get("dca.cache2", null);
-    if (DEMO && !connected()) { usingDemo = true; D = { signals: DEMO[P.signals], settings: DEMO[P.settings], portfolio: DEMO[P.portfolio], todo: DEMO[P.todo] || [], tx: DEMO[P.tx] || [], discover: DEMO[P.discover] || null }; }
+    if (DEMO && !connected()) { usingDemo = true; D = { signals: DEMO[P.signals], settings: DEMO[P.settings], portfolio: DEMO[P.portfolio], todo: DEMO[P.todo] || [], tx: DEMO[P.tx] || [], discover: DEMO[P.discover] || null, profiles: DEMO[P.profiles] || null }; }
     else if (cache) { D = cache; banners.push(`<div class="banner err">Offline – showing last saved data. (${esc(e.message)})</div>`); }
     else banners.push(`<div class="banner err">Could not load data: ${esc(e.message)}<br>Open <b>Connect</b> to link your GitHub repo.</div>`);
   }
@@ -442,11 +442,13 @@ function renderDetail() {
         ${n.major ? `<span class="chip ${n.tone === "negative" ? "neg" : n.tone === "positive" ? "pos" : ""}">${esc(n.tone)}: ${esc(n.keywords.join(", "))}</span>` : ""}</div></li>`).join("")}</ul>` : `<div class="small muted">No recent headlines.</div>`}</div>
     </div>
   </div>
+  ${companyHTML(s)}
   ${connected() || usingDemo ? `<div class="btns" style="justify-content:center;margin:6px 0 4px"><button class="btn sec small" id="rm-asset" style="color:var(--neg)">Remove ${esc(s.symbol)} from tracked assets</button></div>` : ""}`;
   $("#back").onclick = () => show("overview");
   $$(".seg button", el).forEach(b => b.onclick = () => { range = b.dataset.r; renderDetail(); });
   $$("[data-tool]", el).forEach(b => b.onclick = () => { TOOLS[b.dataset.tool] = !TOOLS[b.dataset.tool]; LS.set("dca.tools", TOOLS); renderDetail(); });
   $("#rm-asset") && ($("#rm-asset").onclick = () => removeAsset(s.symbol));
+  bindCompany(s);
   if (ch) {
     const long = range === "20Y" ? (ch.xlong?.dates?.length ? ch.xlong : null) : ["5Y", "10Y"].includes(range) && ch.long?.dates?.length ? ch.long : null;
     const src = long || ch, npts = long ? ({ "5Y": 261, "10Y": 522, "20Y": 241 })[range] : { "3M": 66, "6M": 130, "1Y": 260 }[range] || 260;
@@ -1004,6 +1006,150 @@ async function saveSettings(run) {
   } catch (e) { toast("Save failed: " + e.message, 5000); }
 }
 
+
+/* ================================================================== company & financials (asset page) */
+const big = (x, cur = "") => { if (x == null || isNaN(x)) return "–"; const a = Math.abs(x), s = x < 0 ? "−" : "";
+  const [v, u] = a >= 1e12 ? [a / 1e12, " T"] : a >= 1e9 ? [a / 1e9, " bn"] : a >= 1e6 ? [a / 1e6, " m"] : a >= 1e3 ? [a / 1e3, " k"] : [a, ""];
+  return `${s}${v.toLocaleString(undefined, { maximumFractionDigits: v >= 100 ? 0 : 1 })}${u}${cur ? " " + cur : ""}`; };
+const pc0 = (x, d = 1) => x == null ? "–" : (x * 100).toFixed(d) + "%";
+let CO_OPEN = LS.get("dca.coopen", { key: true });
+let CO_PERIOD = LS.get("dca.coper", "annual");
+// key figure definitions: [key, label, format, higherIsBetter (null = neutral), rule-of-thumb thresholds [good, bad] when no peers]
+const KEYS = [
+  ["market_cap", "Market cap", (v, c) => big(v, c), null],
+  ["revenue", "Revenue (12 m)", (v, c) => big(v, c), null],
+  ["rev_growth", "Revenue growth", v => pct(v), true, [0.15, 0]],
+  ["eps_growth", "EPS growth", v => pct(v), true, [0.15, 0]],
+  ["gross_margin", "Gross margin", v => pc0(v), true, [0.5, 0.25]],
+  ["op_margin", "Operating margin", v => pc0(v), true, [0.2, 0.05]],
+  ["net_margin", "Net margin", v => pc0(v), true, [0.15, 0]],
+  ["roe", "Return on equity", v => pc0(v), true, [0.15, 0.05]],
+  ["fcf", "Free cash flow (12 m)", (v, c) => big(v, c), true, [1, -1]],
+  ["net_cash", "Net cash / (debt)", (v, c) => big(v, c), true, [1, -1]],
+  ["debt_equity", "Debt / equity", v => v == null ? "–" : (v / 100).toFixed(2), false, [0.5, 1.5]],
+  ["fwd_pe", "Forward P/E", v => v == null ? "–" : v.toFixed(1), false, [20, 40]],
+  ["peg", "PEG", v => v == null ? "–" : v.toFixed(2), false, [1.2, 2.5]],
+  ["ev_sales", "EV / sales", v => v == null ? "–" : v.toFixed(1), false, [4, 12]],
+  ["div_yield", "Dividend yield", v => pc0(v, 2), null],
+  ["share_change", "Share count / yr", v => pct(v), false, [-0.005, 0.02]],
+];
+function rate(key, v, better, rule, peer) {
+  if (v == null || better == null) return "";
+  if (key === "debt_equity") v = v / 100;
+  if (peer != null && key !== "fcf" && key !== "net_cash") {
+    if (key === "fwd_pe" && v <= 0) return "bad";
+    const d = better ? v - peer : peer - v, ref = Math.max(Math.abs(peer), 0.02);
+    return d > 0.1 * ref ? "good" : d < -0.1 * ref ? "bad" : "mid";
+  }
+  if (!rule) return "";
+  const [g, b] = rule;
+  if (key === "fwd_pe" && v <= 0) return "bad";
+  return better ? (v >= g ? "good" : v < b ? "bad" : "mid") : (v <= g ? "good" : v > b ? "bad" : "mid");
+}
+const DOT = { good: "var(--pos)", mid: "var(--pause)", bad: "var(--slow)" };
+
+function finChart(el, rows, cur) {
+  if (!rows?.length) { el.innerHTML = `<div class="small muted">No statement data.</div>`; return; }
+  const W = Math.max(280, el.clientWidth || 320), H = 170, pl = 46, pr = 34, pt = 10, pb = 22;
+  const vals = rows.flatMap(r => [r.revenue, r.net_income]).filter(v => v != null);
+  const mx = Math.max(0, ...vals), mn = Math.min(0, ...vals), Y = v => pt + (mx - v) / ((mx - mn) || 1) * (H - pt - pb);
+  const mg = rows.map(r => r.op_margin).filter(v => v != null), mgMx = Math.max(0.05, ...mg), mgMn = Math.min(0, ...mg);
+  const YM = v => pt + (mgMx - v) / ((mgMx - mgMn) || 1) * (H - pt - pb);
+  const n = rows.length, gw = (W - pl - pr) / n, bw = Math.min(26, gw * 0.34);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;touch-action:pan-y">`;
+  [mx, (mx + mn) / 2, mn].forEach(v => { s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 4}" y="${Y(v) + 4}" font-size="10" text-anchor="end" fill="var(--muted)">${big(v)}</text>`; });
+  rows.forEach((r, i) => {
+    const cx = pl + gw * (i + .5);
+    if (r.revenue != null) s += `<rect x="${cx - bw - 1}" y="${Math.min(Y(r.revenue), Y(0))}" width="${bw}" height="${Math.max(1, Math.abs(Y(r.revenue) - Y(0)))}" fill="var(--normal)" opacity=".75" rx="2"/>`;
+    if (r.net_income != null) s += `<rect x="${cx + 1}" y="${Math.min(Y(r.net_income), Y(0))}" width="${bw}" height="${Math.max(1, Math.abs(Y(r.net_income) - Y(0)))}" fill="${r.net_income >= 0 ? "var(--pos)" : "var(--neg)"}" opacity=".75" rx="2"/>`;
+    const lab = CO_PERIOD === "annual" ? r.date.slice(0, 4) : `Q${Math.ceil(+r.date.slice(5, 7) / 3)} '${r.date.slice(2, 4)}`;
+    s += `<text x="${cx}" y="${H - 6}" font-size="10" text-anchor="middle" fill="var(--muted)">${lab}</text>`;
+    s += `<rect x="${cx - gw / 2}" y="0" width="${gw}" height="${H}" fill="transparent" data-fi="${i}"/>`;
+  });
+  const pts = rows.map((r, i) => r.op_margin == null ? null : [pl + gw * (i + .5), YM(r.op_margin)]).filter(Boolean);
+  if (pts.length > 1) s += `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="var(--trim)" stroke-width="2"/>`;
+  pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--trim)"/>`; });
+  [mgMx, mgMn].forEach(v => { s += `<text x="${W - pr + 4}" y="${YM(v) + 4}" font-size="10" fill="var(--trim)">${(v * 100).toFixed(0)}%</text>`; });
+  el.innerHTML = s + `</svg><div class="small muted" id="fin-tip" style="min-height:18px;margin-top:4px">Tap a period for details.</div>`;
+  $$("[data-fi]", el).forEach(b => b.onclick = () => { const r = rows[+b.dataset.fi];
+    $("#fin-tip", el).innerHTML = `<b>${esc(r.date)}</b> · revenue ${big(r.revenue, cur)} · net income <span class="${cls(r.net_income)}">${big(r.net_income, cur)}</span> · op. margin ${pc0(r.op_margin)} · FCF <span class="${cls(r.fcf)}">${big(r.fcf, cur)}</span>`; });
+}
+
+function companyHTML(s) {
+  const P = D.profiles?.assets?.[s.symbol];
+  if (!P || !P.has_data) return `<div class="card"><h2>Company & financials</h2><div class="small muted">${D.profiles ? "No company data available for this asset yet." : "Company data appears after the next engine run (Connect → Run now)."}</div></div>`;
+  const sec = (id, title, body) => `<details class="co" data-co="${id}" ${CO_OPEN[id] ? "open" : ""} style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px"><summary style="cursor:pointer;font-weight:600">${title}</summary><div style="margin-top:8px">${body}</div></details>`;
+  // first real sentence (don't stop at "Inc." / "Corp." / "N.V.")
+  const first = (() => { const parts = (P.summary || "").split(/(?<=\.)\s+(?=[A-Z])/); let out = "";
+    for (const x of parts) { out += (out ? " " : "") + x; if (out.length >= 60 && !/\b(Inc|Corp|Co|Ltd|N\.V|S\.A|plc|AG|SE)\.$/i.test(out)) break; } return out; })();
+  const chips = [...(P.strengths || []).map(t => `<span class="chip pos">✓ ${esc(t)}</span>`), ...(P.watch || []).map(t => `<span class="chip" style="color:var(--slow)">! ${esc(t)}</span>`)].join(" ");
+  const upd = P.updated ? new Date(P.updated).toLocaleDateString() : "";
+  let head = `<div class="card" id="co-card"><div class="row"><h2 class="grow">Company & financials</h2><span class="small muted">${P.stale ? "⚠ last good data · " : ""}${upd}</span></div>
+    <div style="font-weight:600">${esc(P.name || s.name)}</div>
+    <div class="small muted">${[P.kind === "fund" ? (P.family || "Fund") : P.sector, P.industry || P.category, P.country, P.employees ? Number(P.employees).toLocaleString() + " employees" : ""].filter(Boolean).map(esc).join(" · ")}
+      ${P.website ? ` · <a href="${esc(P.website)}" target="_blank" rel="noopener">website ↗</a>` : ""}</div>
+    ${P.next_earnings ? `<div style="margin-top:6px"><span class="chip">Next earnings ${new Date(P.next_earnings).toLocaleDateString()}</span></div>` : ""}
+    ${first ? `<div class="small" style="margin-top:8px">${esc(first)}</div>` : ""}
+    ${chips ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${chips}</div>` : ""}`;
+  let body = "";
+  if (P.kind === "stock") {
+    const k = P.key || {}, pm = P.peers?.median || {}, cur = P.currency || "";
+    const tiles = KEYS.filter(([key]) => k[key] != null).map(([key, label, f, better, rule]) => {
+      const peer = pm[key], r = rate(key, k[key], better, rule, peer);
+      return `<div style="background:var(--soft);border-radius:10px;padding:8px 10px"><div class="small muted">${label}</div>
+        <div style="font-weight:600;display:flex;align-items:center;gap:6px">${r ? `<i style="width:8px;height:8px;border-radius:50%;background:${DOT[r]};display:inline-block"></i>` : ""}${f(k[key], cur)}</div>
+        ${peer != null ? `<div class="small muted">peers ${f(key === "debt_equity" ? peer : peer, cur)}</div>` : ""}</div>`; }).join("");
+    body += sec("key", "Key figures", `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px">${tiles}</div>
+      ${P.peers ? `<div class="small muted" style="margin-top:8px">Peers = median of ${P.peers.n} largest companies in ${esc(P.peers.industry || "the industry")}: ${esc((P.peers.symbols || []).join(", "))}. Dot: <span style="color:var(--pos)">●</span> better · <span style="color:var(--pause)">●</span> similar · <span style="color:var(--slow)">●</span> weaker.</div>` : ""}
+      <div class="small muted">Figures in ${esc(cur)}.</div>`);
+    body += sec("trend", "Revenue & profit trend", `<div class="seg" style="margin-bottom:6px"><button data-per="annual" class="${CO_PERIOD === "annual" ? "on" : ""}">4 years</button><button data-per="quarterly" class="${CO_PERIOD === "quarterly" ? "on" : ""}">8 quarters</button></div>
+      <div id="c-fin"></div><div class="legend"><span><i style="background:var(--normal)"></i>Revenue</span><span><i style="background:var(--pos)"></i>Net income</span><span><i style="background:var(--trim)"></i>Operating margin (right axis)</span></div>`);
+    const A = P.analysts || {}, R = A.ratings, T = A.target;
+    let an = "";
+    if (R) { const tot = Object.values(R).reduce((a, b) => a + b, 0) || 1, col = { strongBuy: "var(--pos)", buy: "#5cb88a", hold: "var(--pause)", sell: "#e3a33b", strongSell: "var(--neg)" };
+      an += `<div class="small muted">Ratings (${tot})</div><div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin:4px 0">${Object.entries(R).filter(([, v]) => v).map(([k2, v]) => `<i style="width:${v / tot * 100}%;background:${col[k2]}" title="${k2} ${v}"></i>`).join("")}</div>
+        <div class="small">${Object.entries(R).map(([k2, v]) => `${k2.replace("strongBuy", "strong buy").replace("strongSell", "strong sell")} ${v}`).join(" · ")}</div>`; }
+    if (T && T.low != null && T.high != null) { const px = P.price, lo = Math.min(T.low, px ?? T.low), hi = Math.max(T.high, px ?? T.high), X = v => ((v - lo) / ((hi - lo) || 1) * 100).toFixed(1);
+      an += `<div class="small muted" style="margin-top:10px">Price target ${T.upside != null ? `<span class="${cls(T.upside)}">${pct(T.upside)} to average</span>` : ""}</div>
+        <div style="position:relative;height:26px;margin:6px 4px"><div style="position:absolute;top:11px;left:${X(T.low)}%;right:${100 - X(T.high)}%;height:4px;background:var(--soft);border-radius:2px"></div>
+        <i style="position:absolute;top:6px;left:${X(T.mean)}%;width:3px;height:14px;background:var(--normal)" title="average"></i>
+        ${px != null ? `<i style="position:absolute;top:4px;left:calc(${X(px)}% - 5px);width:10px;height:10px;border-radius:50%;background:var(--ink)" title="price"></i>` : ""}</div>
+        <div class="small muted">low ${fmt(T.low)} · <span style="color:var(--normal)">avg ${fmt(T.mean)}</span> · high ${fmt(T.high)} · <b style="color:var(--ink)">●</b> price ${fmt(px)} ${esc(P.price_currency || "")}</div>`; }
+    const rv = s.components?.revisions;
+    if (rv?.display) an += `<div class="small" style="margin-top:10px"><span class="muted">EPS estimate revisions:</span> ${esc(rv.display)}</div>`;
+    if (A.surprises?.length) an += `<div class="small muted" style="margin-top:10px">Last ${A.surprises.length} quarters</div>${A.surprises.map(q => `<div class="row small" style="padding:3px 0"><span class="grow">${esc(q.quarter)}</span><span>EPS ${fmt(q.actual)} vs ${fmt(q.estimate)}</span>
+      <span class="chip ${q.surprise == null ? "" : q.surprise >= 0 ? "pos" : "neg"}" style="margin-left:6px">${q.surprise == null ? "–" : (q.surprise >= 0 ? "beat " : "miss ") + pct(q.surprise)}</span></div>`).join("")}`;
+    body += sec("analysts", "Analysts & earnings", an || `<div class="small muted">No analyst data.</div>`);
+    const O = P.ownership || {};
+    const orow = (l, v) => `<div class="row small" style="padding:3px 0"><span class="grow muted">${l}</span><span>${v}</span></div>`;
+    body += sec("own", "Ownership", orow("Insiders", pc0(O.insiders_pct)) + orow("Institutions", O.institutions_pct > 1 ? "≈100% (Yahoo double-counts)" : pc0(O.institutions_pct)) +
+      orow("Short interest (of float)", pc0(O.short_pct_float)) + orow("Days to cover", O.short_ratio_days ?? "–") +
+      (O.insider_6m ? orow("Insider trades (6 m)", `<span class="up">${O.insider_6m.buys ?? 0} buys</span> / <span class="down">${O.insider_6m.sells ?? 0} sells</span>${O.insider_6m.net_pct != null ? ` · net ${pct(O.insider_6m.net_pct)} of shares` : ""}`) : ""));
+  } else if (P.kind === "fund") {
+    const orow = (l, v) => `<div class="row small" style="padding:3px 0"><span class="grow muted">${l}</span><span>${v}</span></div>`;
+    body += sec("key", "Fund facts", orow("Provider", esc(P.family || "–")) + orow("Ongoing costs (TER)", P.ter != null ? pc0(P.ter, 2) : "–") +
+      orow("Fund size", big(P.size, P.currency)) + orow("Distribution yield", P.yield ? pc0(P.yield, 2) : "accumulating / 0%") +
+      orow("Launched", P.inception ? new Date(P.inception * 1000).getFullYear() : "–"));
+    if (P.holdings?.length) { const mxw = Math.max(...P.holdings.map(h => h.weight || 0));
+      body += sec("hold", `Top ${P.holdings.length} holdings (${pc0(P.holdings.reduce((a, h) => a + (h.weight || 0), 0))})`, P.holdings.map(h => `<div class="small" style="padding:3px 0"><div class="row"><span class="grow">${esc(h.name)}</span><span>${pc0(h.weight, 2)}</span></div>
+        <div style="height:4px;background:var(--soft);border-radius:2px"><i style="display:block;height:4px;width:${(h.weight / mxw * 100).toFixed(0)}%;background:var(--normal);border-radius:2px"></i></div></div>`).join("")); }
+    const secs = Object.entries(P.sectors || {}).sort((a, b) => b[1] - a[1]);
+    if (secs.length) body += sec("sect", "Sectors", secs.map(([k2, v]) => `<div class="small" style="padding:3px 0"><div class="row"><span class="grow">${esc(k2.replace(/_/g, " "))}</span><span>${pc0(v)}</span></div>
+      <div style="height:4px;background:var(--soft);border-radius:2px"><i style="display:block;height:4px;width:${(v / secs[0][1] * 100).toFixed(0)}%;background:var(--trim);border-radius:2px"></i></div></div>`).join(""));
+  } else if (P.kind === "crypto") {
+    body += `<div class="small" style="margin-top:8px">Market cap ${big(P.key?.market_cap, "USD")} · circulating supply ${big(P.key?.supply)}</div>`;
+  }
+  if ((P.summary || "").length > first.length + 5) body += sec("about", "About", `<div class="small" style="line-height:1.5">${esc(P.summary)}</div>`);
+  return head + body + `<div class="small muted" style="margin-top:10px">Source: Yahoo Finance · updated weekly and with every Run now.</div></div>`;
+}
+function bindCompany(s) {
+  const P = D.profiles?.assets?.[s.symbol]; if (!P) return;
+  $$("details.co").forEach(d => d.ontoggle = () => { CO_OPEN[d.dataset.co] = d.open; LS.set("dca.coopen", CO_OPEN);
+    if (d.dataset.co === "trend" && d.open) finChart($("#c-fin"), P[CO_PERIOD], P.currency); });
+  $$("[data-per]").forEach(b => b.onclick = () => { CO_PERIOD = b.dataset.per; LS.set("dca.coper", CO_PERIOD);
+    $$("[data-per]").forEach(x => x.classList.toggle("on", x === b)); finChart($("#c-fin"), P[CO_PERIOD], P.currency); });
+  if ($("#c-fin") && CO_OPEN.trend) finChart($("#c-fin"), P[CO_PERIOD], P.currency);
+}
 
 /* ================================================================== discover */
 let DISC_OPEN = {};

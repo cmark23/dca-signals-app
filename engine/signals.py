@@ -1231,6 +1231,39 @@ def main():
         push(f"DCA plan for {nxt:%d %b}", summary_text(out), tags=["calendar"], priority=2)
 
     run_discover(args, cfg, txs, F)
+    run_profiles(args, cfg, F)
+
+
+def run_profiles(args, cfg, F):
+    """Company & financials for the asset pages -> profiles.json. Manual runs, weekly, or when an
+    asset has no profile yet. PROFILES=0 disables. Never fails the run."""
+    if os.environ.get("PROFILES") == "0" or args.dry_run or args.demo:
+        return
+    import company as CO
+    prev = load_json(F("profiles.json"), None) or {}
+    assets = [a for a in cfg.get("assets", []) if a.get("symbol")]
+    have = prev.get("assets", {})
+    try:
+        age = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(prev["generated_at"])).days if prev else 99
+    except Exception:
+        age = 99
+    missing = [a for a in assets if a["symbol"] not in have]
+    event = os.environ.get("GITHUB_EVENT_NAME", "")
+    if os.environ.get("PROFILES") == "1" or event in ("workflow_dispatch", "push") or age >= 7:
+        todo = assets
+    elif missing:
+        todo = missing
+    else:
+        return
+    log(f"Profiles: updating {len(todo)} asset(s) …")
+    try:
+        res = CO.run(todo, log, prev)
+        merged = {s: p for s, p in have.items() if s in {a["symbol"] for a in assets}}
+        merged.update(res["assets"])
+        save_json(F("profiles.json"), {"generated_at": res["generated_at"] if todo is assets else prev.get("generated_at", res["generated_at"]),
+                                       "assets": merged})
+    except Exception as e:
+        log(f"Profiles failed (signals unaffected): {e}")
 
 
 def run_discover(args, cfg, txs, F):

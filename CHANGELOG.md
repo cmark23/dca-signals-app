@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0 – 2026-12-17
+- New **Company & financials** block on every asset page (below Score history): what the company does, next earnings date and an automatic quick read (strengths and watch points such as dilution, cash burn, high short interest or a high valuation vs. peers).
+- Key figures with an **industry peer comparison** (median of the 10 largest companies in the industry): growth, margins, return on equity, free cash flow, net cash/debt, valuation, dividend yield, share-count change.
+- Revenue/profit trend chart (4 years or recent quarters, tap a period for details), analysts (ratings, price targets, earnings surprises), ownership & insider trades, full business description.
+- ETFs show fund facts, top 10 holdings and sector split. Data refreshes weekly and with every Run now.
+
 ## 2.6.1 – 2026-12-08
 - Funds without a market price (e.g. an insurer's own fund) can be valued at their statement price (`"statement_price": true` on the booking) without a recurring "no price" to-do.
 - rentablo import skips brokers whose bookings come from another source (`"import_source"` in the broker settings).
